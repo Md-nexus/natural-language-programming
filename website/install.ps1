@@ -28,9 +28,10 @@ function Install-HighNative {
         $uv_folder = Join-Path $home_folder "uv"
         $env:UV_UNMANAGED_INSTALL = $uv_folder
         # Its own PowerShell, because uv's installer refuses the default execution policy.
-        powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/0.14.0/install.ps1 | iex" | Out-Null
+        # PowerShell 7 hands its module folders down, and Windows PowerShell cannot use them, so reset them.
+        $said = powershell -NoProfile -ExecutionPolicy Bypass -Command "`$env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'); irm https://astral.sh/uv/0.14.0/install.ps1 | iex"
         $uv = Join-Path $uv_folder "uv.exe"
-        if (-not (Test-Path $uv)) { throw "Could not set up Python. Check your internet connection and run this again." }
+        if (-not (Test-Path $uv)) { $said | Out-Host; throw "Could not set up Python. Check your internet connection and run this again." }
         $env:UV_PYTHON_INSTALL_DIR = Join-Path $home_folder "python"
         $env:UV_CACHE_DIR = Join-Path $work "cache"
         $env:UV_LINK_MODE = "copy"
