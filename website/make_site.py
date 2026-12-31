@@ -5,6 +5,7 @@ website/releases/ plus the current code. Needs the `markdown` package.
 """
 
 import argparse
+import datetime
 import hashlib
 import html
 import json
@@ -35,6 +36,23 @@ DOCS = [("LEARN", "Learn High Native", "Start here: from nothing to your own pro
         ("RULEBOOK", "Rulebook", "The rules of the language."),
         ("GRAMMAR", "Grammar", "The exact shape of a valid program."),
         ("AI", "Guide for AI models", "Give this one file to an AI and ask it to build something.")]
+# What search engines and sharing cards show for each page.
+DESCRIPTIONS = {
+    "home": "High Native is a programming language for people who have ideas for software but have never written code.",
+    "docs": "High Native documentation: step by step lessons, the action reference, websites, styling and the rules of the language.",
+    "download": "Download High Native for Linux, Windows and macOS. Install it with one command, with no other software to set up first.",
+    "versions": "High Native versions and changes, newest first, with older downloads for Linux, Windows and macOS.",
+    "learn": "Learn High Native from the start: from your first program to your own programs and websites.",
+    "reference": "The High Native action reference: every action, what it takes and what it gives, with examples.",
+    "websites": "Build websites with High Native: pages, forms, accounts, payments and going online.",
+    "styling": "Style High Native websites: colours, layout and movement, with examples you can copy.",
+    "build_a_car_site": "Build a car website with High Native, step by step, from an empty folder to a live site.",
+    "build_a_market": "Build a shop till with High Native, step by step, with products, a basket and a total.",
+    "rulebook": "The High Native rulebook: the rules of the language and how to write a clear program.",
+    "grammar": "The High Native grammar: the exact shape of a valid program, for reference.",
+    "ai": "A guide for AI models: give this file to an AI model and ask it to build a High Native program.",
+    "playground": "Try High Native in your browser. Write a program, run it and see the result, with no install.",
+}
 KEYWORDS = set("set keep keep_for_visitor if or_if otherwise repeat times stop skip try if_it_fails define using "
                "answer for_each in position outside was get from contains is is_not is_more_than is_less_than "
                "is_at_least is_at_most and or not yes no nothing thing give afterwards page section style "
@@ -74,7 +92,7 @@ def convert(text):
                   lambda m: f'href="{m.group(1).lower()}.html{m.group(2) or ""}"', body)
 
 
-def publish_site(out, values, linux_sum=None):
+def publish_site(out, values, linux_sum=None, deb_sum=None):
     """Publishes website/site.hn, with a page for each document, at the addresses the site has always had."""
     from highnative.publish import publish
 
@@ -87,6 +105,10 @@ def publish_site(out, values, linux_sum=None):
     fragments["linux.html"] = "" if not linux_sum else (
         f'<p>64-bit Linux, with Python inside: <a href="/downloads/{linux_bundle()}">{linux_bundle()}</a></p>'
         f"<p>SHA-256:</p><pre><code>{linux_sum}</code></pre>")
+    if deb_sum:
+        fragments["linux.html"] += (
+            f'<p>Debian and Ubuntu, 64-bit: <a href="/downloads/{linux_deb()}">{linux_deb()}</a>. Install it with '
+            f"<code>sudo apt install ./{linux_deb()}</code></p><p>SHA-256:</p><pre><code>{deb_sum}</code></pre>")
     listed = []
     for name, title, about in DOCS:
         page = name.lower()
@@ -126,8 +148,62 @@ def publish_site(out, values, linux_sum=None):
 
             text = written.read_text(encoding="utf-8").replace(f'href="{values["ADDRESS"]}/', 'href="/')
             text = re.sub(r'(href|src)="/(?!/)([^"]*)"', relative, text)
+            # Search engines: the address of each page, a description, sharing tags and structured data.
+            # Cloudflare Pages sends .html addresses to the address without .html, so the canonical is that one.
+            page_address = f'{values["ADDRESS"]}/' + (
+                "" if target == "index.html" else re.sub(r'(index\.html|\.html)$', '', target))
+            title = re.search(r"<title>(.*?)</title>", text, re.S)
+            title = html.unescape(title.group(1)) if title else "High Native"
+            description = DESCRIPTIONS[page]
+            head = f'<link rel="canonical" href="{html.escape(page_address)}">'
+            if 'name="description"' not in text:
+                head += f'<meta name="description" content="{html.escape(description)}">'
+            image = f'{values["ADDRESS"]}/pictures/mark.png'
+            head += "".join(
+                f'<meta property="{name}" content="{html.escape(value)}">' for name, value in (
+                    ("og:type", "website"), ("og:site_name", "High Native"), ("og:title", title),
+                    ("og:description", description), ("og:url", page_address), ("og:image", image)))
+            head += "".join(
+                f'<meta name="{name}" content="{html.escape(value)}">' for name, value in (
+                    ("twitter:card", "summary"), ("twitter:title", title),
+                    ("twitter:description", description), ("twitter:image", image)))
+            site = {"@type": "WebSite", "name": "High Native", "url": f'{values["ADDRESS"]}/'}
+            if page == "home":
+                schema = {"@context": "https://schema.org", "@graph": [
+                    {**site, "description": description},
+                    {"@type": "SoftwareApplication", "name": "High Native", "url": f'{values["ADDRESS"]}/',
+                     "description": description, "applicationCategory": "DeveloperApplication",
+                     "operatingSystem": "Linux, Windows, macOS",
+                     "downloadUrl": f'{values["ADDRESS"]}/download',
+                     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]}
+            else:
+                crumbs = [("Home", f'{values["ADDRESS"]}/')]
+                if page == "docs" or page in [name.lower() for name, _, _ in DOCS]:
+                    crumbs.append(("Documentation", f'{values["ADDRESS"]}/docs/'))
+                short = title[:-len(" | High Native")] if title.endswith(" | High Native") else title
+                if page != "docs":
+                    crumbs.append((short, page_address))
+                schema = {"@context": "https://schema.org", "@graph": [
+                    {"@type": "WebPage", "name": short, "description": description,
+                     "url": page_address, "isPartOf": site},
+                    {"@type": "BreadcrumbList", "itemListElement": [
+                        {"@type": "ListItem", "position": i, "name": label, "item": url}
+                        for i, (label, url) in enumerate(crumbs, 1)]}]}
+            head += f'<script type="application/ld+json">{json.dumps(schema, indent=2)}</script>'
+            text = text.replace("</head>", head + "</head>", 1)
             (out / target).parent.mkdir(parents=True, exist_ok=True)
             (out / target).write_text(text, encoding="utf-8")
+    # The sitemap lists every public page, at the address search engines see without a redirect.
+    pages = [("", 1.0), ("docs/", 0.8), ("download", 0.6), ("versions", 0.5), ("playground/", 0.7)]
+    pages += [(f"docs/{name.lower()}", 0.8) for name, _, _ in DOCS]
+    changed = datetime.date.today().isoformat()
+    (out / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f'  <url>\n    <loc>{values["ADDRESS"]}/{path}</loc>\n'
+                  f'    <lastmod>{changed}</lastmod>\n    <priority>{rank}</priority>\n  </url>\n'
+                  for path, rank in pages)
+        + '</urlset>\n', encoding="utf-8")
 
 
 def make_wheel(folder):
@@ -150,6 +226,10 @@ def linux_bundle():
     return f"highnative-{__version__}-linux-x86_64.tar.gz"
 
 
+def linux_deb():
+    return f"highnative_{__version__}_amd64.deb"
+
+
 def downloads(out):
     """Puts every released wheel, and the current one, in downloads/. Newest first."""
     folder = out / "downloads"
@@ -160,11 +240,12 @@ def downloads(out):
         with tempfile.TemporaryDirectory() as scratch:
             wheel = make_wheel(scratch)
             shutil.copy(wheel, folder / wheel.name)
-    bundle = HERE / "releases" / linux_bundle()      # made by packaging/standalone.py --release
-    if bundle.is_file():
-        shutil.copy(bundle, folder / bundle.name)
+    for name in (linux_bundle(), linux_deb()):       # made by packaging/standalone.py and packaging/deb.py
+        if (HERE / "releases" / name).is_file():
+            shutil.copy(HERE / "releases" / name, folder / name)
     wheels = sorted(folder.glob("*.whl"), key=version_of, reverse=True)
-    sums = {w.name: hashlib.sha256(w.read_bytes()).hexdigest() for w in [*wheels, *folder.glob("*.tar.gz")]}
+    sums = {w.name: hashlib.sha256(w.read_bytes()).hexdigest()
+            for w in [*wheels, *folder.glob("*.tar.gz"), *folder.glob("*.deb")]}
     (folder / "SHA256SUMS.txt").write_text("".join(f"{s}  {n}\n" for n, s in sums.items()), encoding="utf-8")
     return sums
 
@@ -191,6 +272,13 @@ def build(out=HERE / "dist", address=LOCAL):
     shutil.copytree(ROOT / "docs" / "images", out / "docs" / "images")
     (out / "highnative").mkdir()     # the grammar page links to it
     shutil.copy(ROOT / "highnative" / "grammar.lark", out / "highnative" / "grammar.lark")
+    # Search engines: the crawler rules and Google's site check file. The sitemap is made in publish_site.
+    (out / "robots.txt").write_text(
+        f'User-agent: *\nAllow: /\n\nSitemap: {address}/sitemap.xml\n', encoding="utf-8")
+    shutil.copy(HERE / "google71c75006e415e0df.html", out / "google71c75006e415e0df.html")
+    # Cloudflare Pages sends .html addresses to the address without .html; Google wants this one as it is.
+    (out / "_redirects").write_text(
+        "/google71c75006e415e0df.html /google71c75006e415e0df 200\n", encoding="utf-8")
 
     (out / "docs").mkdir(exist_ok=True)
     for name, _, _ in DOCS:
@@ -202,12 +290,33 @@ def build(out=HERE / "dist", address=LOCAL):
     for name in ("LEARN.md", "REFERENCE.md"):
         shutil.copy(ROOT / "docs" / name, out / "docs" / name)
     publish_site(out, {"ADDRESS": address, "VERSION": __version__, "WHEEL": current, "SHA256": sums[current]},
-                 sums.get(linux_bundle()))
+                 sums.get(linux_bundle()), sums.get(linux_deb()))
 
     build_playground(out / "playground")
     inside = out / "playground" / "index.html"
-    inside.write_text(inside.read_text(encoding="utf-8").replace(
-        "<h1>High Native playground</h1>", '<h1><a href="../index.html">High Native</a> playground</h1>'), encoding="utf-8")
+    page_address = f"{address}/playground/"
+    description = DESCRIPTIONS["playground"]
+    head = (f'<meta name="description" content="{html.escape(description)}">'
+            f'<link rel="canonical" href="{html.escape(page_address)}">'
+            + "".join(f'<meta property="{n}" content="{html.escape(v)}">' for n, v in (
+                ("og:type", "website"), ("og:site_name", "High Native"), ("og:title", "High Native playground"),
+                ("og:description", description), ("og:url", page_address),
+                ("og:image", f"{address}/pictures/mark.png")))
+            + "".join(f'<meta name="{n}" content="{html.escape(v)}">' for n, v in (
+                ("twitter:card", "summary"), ("twitter:title", "High Native playground"),
+                ("twitter:description", description), ("twitter:image", f"{address}/pictures/mark.png")))
+            + '<script type="application/ld+json">' + json.dumps({
+                "@context": "https://schema.org", "@type": "WebPage", "name": "High Native playground",
+                "description": description, "url": page_address,
+                "isPartOf": {"@type": "WebSite", "name": "High Native", "url": f"{address}/"}}, indent=2)
+            + "</script>")
+    text = inside.read_text(encoding="utf-8").replace(
+        "<h1>High Native playground</h1>", '<h1><a href="../index.html">High Native</a> playground</h1>')
+    inside.write_text(text.replace("</head>", head + "</head>", 1), encoding="utf-8")
+    # The 404 page must not be indexed by search engines.
+    missing = out / "404.html"
+    missing.write_text(missing.read_text(encoding="utf-8").replace(
+        "<head>", '<head><meta name="robots" content="noindex">', 1), encoding="utf-8")
     # The playground's headers apply to its own folder only.
     headers = json.loads((out / "playground" / "vercel.json").read_text(encoding="utf-8"))["headers"][0]["headers"]
     (out / "playground" / "vercel.json").unlink()

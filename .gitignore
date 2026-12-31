@@ -13,4 +13,5 @@ build/
 *.egg-info/
 website/dist/
 website/releases/*.tar.gz
+website/releases/*.deb
 dist/

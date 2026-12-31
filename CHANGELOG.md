@@ -2,7 +2,7 @@
 
 What is new in each version of High Native. Newest first.
 
-## 0.1.0 (not released yet)
+## 0.1.0 (1 January 2027)
 
 The first version you can install.
 
