@@ -240,9 +240,9 @@ def downloads(out):
         with tempfile.TemporaryDirectory() as scratch:
             wheel = make_wheel(scratch)
             shutil.copy(wheel, folder / wheel.name)
-    for name in (linux_bundle(), linux_deb()):       # made by packaging/standalone.py and packaging/deb.py
-        if (HERE / "releases" / name).is_file():
-            shutil.copy(HERE / "releases" / name, folder / name)
+    for pattern in ("*.tar.gz", "*.deb"):        # made by packaging/standalone.py and packaging/deb.py
+        for old in (HERE / "releases").glob(pattern):    # older ones stay, so their links keep working
+            shutil.copy(old, folder / old.name)
     wheels = sorted(folder.glob("*.whl"), key=version_of, reverse=True)
     sums = {w.name: hashlib.sha256(w.read_bytes()).hexdigest()
             for w in [*wheels, *folder.glob("*.tar.gz"), *folder.glob("*.deb")]}

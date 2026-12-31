@@ -2,6 +2,10 @@
 
 What is new in each version of High Native. Newest first.
 
+## 0.1.1 (1 January 2027)
+
+- The browser editor and playground offer grey text as you type. Tab takes it, Esc hides it.
+
 ## 0.1.0 (1 January 2027)
 
 The first version you can install.
