@@ -59,7 +59,11 @@ function Install-HighNative {
     }
     & (Join-Path $bin "hn.cmd") --version
     Write-Host "Done. Try: hn --version   (in a new terminal if this one does not find it)"
-    Write-Host "To run .hn files by double-clicking them: hn --setup"
+    if (-not $env:HN_NO_SETUP) {
+        & (Join-Path $bin "hn.cmd") --setup | Out-Null
+        if ($LASTEXITCODE -eq 0) { Write-Host "Double-clicking a .hn file now runs it. To turn that off: hn --remove-setup" }
+        else { Write-Host "Double-clicking could not be set up. Try later with: hn --setup" }
+    }
 }
 
 Install-HighNative

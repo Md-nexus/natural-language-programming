@@ -169,7 +169,7 @@ These need tkinter (on Ubuntu: `sudo apt install python3-tk`). Call `window_show
 - `change_password(old, new_password)` and `delete_account(password)` act on the signed-in account and give yes or no.
 - `send_reset_code(name)` emails a code when the account's name is an email address. `reset_password(name, code, new_password)` gives yes or no. A code works for 30 minutes and five tries.
 - While signed in, `keep_for_visitor` values belong to the account. Signing out clears them from the browser.
-- As the owner: `python3 -m highnative --accounts program.hn list` (or `reset NAME`, `delete NAME`).
+- As the owner: `hn --accounts program.hn list` (or `reset NAME`, `delete NAME`).
 - `signed_in_name()` gives the name, or `nothing`. Check it before showing anything private.
 - `send_email(to, subject: "Hi", text: "Hello")` needs the computer to have `HN_EMAIL_SERVER` (such as `smtp.example.com:587`) and `HN_EMAIL_FROM`, plus `HN_EMAIL_USER` and `HN_EMAIL_PASSWORD` if the provider asks. At most 100 an hour. On a website it sends in the background: a failure shows in the terminal, and `try` can't catch it.
 

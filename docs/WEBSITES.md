@@ -3,7 +3,7 @@
 A first version works, on your own computer. Saving the file updates open pages. Try it:
 
 ```sh
-./hn examples/cafe.hn
+hn examples/cafe.hn
 ```
 
 A program with a page is a website. It opens on the page called `home`.
@@ -206,7 +206,7 @@ With `on_scroll: yes`, the shapes assemble as you scroll through the `columns` t
 
 ## Putting a website online
 
-`python3 -m highnative --publish program.hn [folder]` chooses one of two kinds, and says why.
+`hn --publish program.hn [folder]` chooses one of two kinds, and says why.
 
 | Your website | What you get | Where it can go |
 | --- | --- | --- |

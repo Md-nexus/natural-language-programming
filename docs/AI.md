@@ -4,13 +4,13 @@ You are reading everything needed to write High Native (`.hn`) programs. High Na
 
 ## Workflow
 
-1. Set up once: install High Native (`hn --version` shows it is there). From the source code instead: Python 3.10 or newer, `pip install -r requirements.txt`, and use `./hn` for `hn`.
+1. Set up once: install High Native (`hn --version` shows it is there). The installer is at https://highnative.pages.dev/download.html and needs nothing first.
 2. Write `name.hn`.
 3. Run `hn name.hn --check` and fix every message.
 4. Put checks in actions named `test_...` and run `hn name.hn --test`.
 5. Run `hn name.hn`. A program with a `page` is a website at `http://127.0.0.1:8000` (or the next free port). Saving the file updates open pages.
 
-`hn --setup` once makes double-clicking a `.hn` file run it (Linux, Windows, macOS). The first double-click of a new or edited file asks before running it.
+The installer makes double-clicking a `.hn` file run it (Linux, Windows, macOS; `hn --remove-setup` turns it off). The first double-click of a new or edited file asks before running it.
 
 Other commands: `--python` shows the translation; `hn --install <folder or https git address>` adds a library. `HN_PORT` and `HN_NO_BROWSER=1` are read from the environment.
 
@@ -291,7 +291,7 @@ page home {
 
 **Other websites:** `go_to_website("https://...")` inside a button. `address_value(name)` reads `?name=` from the address.
 
-**Publishing:** `python3 -m highnative --publish program.hn` makes plain files for a site that only shows things (Cloudflare Pages, Vercel, shared hosting), or a server package for one that keeps or receives anything (a host that runs Python and keeps a disk).
+**Publishing:** `hn --publish program.hn` makes plain files for a site that only shows things (Cloudflare Pages, Vercel, shared hosting), or a server package for one that keeps or receives anything (a host that runs Python and keeps a disk).
 
 **Effects:** `appear: "fade"`, `"rise"` or `"zoom"` in a `style` block. Buttons already update the page without reloading.
 

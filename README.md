@@ -38,7 +38,7 @@ A blueprint that assembles as you scroll, three models, a studio where visitors 
 **[See it live](https://high-native.vercel.app)**: the whole site, studio included, running this same file. Or run it on your own computer:
 
 ```sh
-./hn examples/car.hn
+hn examples/car.hn
 ```
 
 **[Build your own car website, step by step](docs/BUILD_A_CAR_SITE.md)**
@@ -52,7 +52,7 @@ Sales, receipts, stock warnings, a bulk discount, records kept between runs and 
 </p>
 
 ```sh
-./hn examples/market.hn
+hn examples/market.hn
 ```
 
 **[Build your own shop till, step by step](docs/BUILD_A_MARKET.md)**
@@ -67,58 +67,37 @@ Sales, receipts, stock warnings, a bulk discount, records kept between runs and 
 
 **[Try it in your browser](https://highnative.pages.dev/playground/)**, with nothing to install. Or [download it](https://highnative.pages.dev/download.html).
 
-High Native runs on Linux, Windows and macOS. You need Python 3. On Windows, type `python` for `python3`, and `hn` for `./hn`.
+### Install it
 
-To run programs by double-clicking them, do this once:
-
-```sh
-python3 hn.py --setup
-```
-
-A program opens in a terminal window; a website also opens in your browser, and stops when you close that window. A program can do anything on your computer, so only open ones you trust.
+Linux and macOS:
 
 ```sh
-pip install -r requirements.txt
-./hn examples/coffee_shop.hn
+curl -fsSL https://highnative.pages.dev/install.sh | sh
 ```
 
-### Writing it
+Windows (PowerShell):
 
-```sh
-./hn                      # type High Native and see it run at once
-./hn --edit program.hn    # an editor in your browser that only this computer can reach
+```powershell
+irm https://highnative.pages.dev/install.ps1 | iex
 ```
 
-Both colour the code. Tab finishes a word, and a word such as `if` shows its whole shape. In the editor, mixing `and` with `or` in a condition asks which you mean.
+There is nothing to install first. Open a new terminal and `hn` is ready, and double-clicking a `.hn` file runs it. A program can do anything on your computer, so only open ones you trust.
 
-### Installing it
-
-The [website](https://highnative.pages.dev) has one-line installers that add an `hn` command. They bring their own Python, so nothing else is needed. To build and read it on your computer (needs `pip install markdown`):
-
-```sh
-python3 website/make_site.py
-python3 -m http.server 8766 --bind 127.0.0.1 --directory website/dist
-```
-
-To put it online, see [website/DEPLOY.md](website/DEPLOY.md).
-
-While that runs, `curl -fsSL http://127.0.0.1:8766/install.sh | sh` installs from it.
+### Use it
 
 | Command | What it does |
 | --- | --- |
-| `./hn program.hn` | Runs the program |
-| `./hn program.hn --check` | Looks for mistakes without running |
-| `./hn program.hn --python` | Shows the translated Python |
+| `hn` | A shell: type High Native and see it run at once |
+| `hn --edit` | An editor in your browser that only this computer can reach |
+| `hn program.hn` | Runs the program |
+| `hn program.hn --check` | Looks for mistakes without running |
+| `hn program.hn --test` | Runs the program's tests |
+
+The shell and the editor colour the code. Tab finishes a word, and a word such as `if` shows its whole shape. In the editor, mixing `and` with `or` in a condition asks which you mean.
 
 ### In a browser
 
-The [playground](https://highnative.pages.dev/playground/) runs High Native inside the page. To run it on your computer:
-
-```sh
-python3 playground/serve.py
-```
-
-Then open http://127.0.0.1:8765 (it needs the internet to load Python). Websites written in High Native do not run there yet.
+The [playground](https://highnative.pages.dev/playground/) runs High Native inside the page. Websites written in High Native do not run there yet.
 
 ## What it does today
 

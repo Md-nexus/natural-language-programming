@@ -41,11 +41,6 @@ main() {
         rm -rf "$HOME/.high-native/venv"
         rmdir "$HOME/.high-native" 2>/dev/null || true
     fi
-    # Double-clicking was set up before, so point it at this copy.
-    if [ -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/high-native.desktop" ]; then
-        "$bin/hn" --setup >/dev/null || true
-    fi
-
     case ":$PATH:" in
         *":$bin:"*) echo "Done. Try: hn --version" ;;
         *)
@@ -57,7 +52,13 @@ main() {
             fi
             ;;
     esac
-    echo "To run .hn files by double-clicking them: hn --setup"
+    if [ -n "${HN_NO_SETUP:-}" ]; then
+        :
+    elif "$bin/hn" --setup >/dev/null 2>&1; then
+        echo "Double-clicking a .hn file now runs it. To turn that off: hn --remove-setup"
+    else
+        echo "Double-clicking could not be set up. Try later with: hn --setup"
+    fi
 }
 
 fail() {

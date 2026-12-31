@@ -6,9 +6,7 @@ This takes you from nothing to building your own programs and websites. You don'
 
 Install High Native from the website's download page, then check it with `hn --version`. The installer brings everything it needs.
 
-If you have the source code instead, run `pip install -r requirements.txt` once in its folder, and type `./hn` where this guide says `hn` (on Windows, `hn`).
-
-To run programs by double-clicking them, also run this once: `hn --setup` (from the source code, `python3 hn.py --setup`). It works on Linux, Windows and macOS.
+The installer also makes double-clicking a `.hn` file run it. It works on Linux, Windows and macOS.
 
 ## 2. Your first program
 
@@ -216,7 +214,7 @@ get from actions;
 get bill from actions;
 ```
 
-A **library** is a folder such as `greetings/` holding `greetings.hn`. Install one with `python3 -m highnative --install <folder or https address>`, then `get from greetings;`. Only install libraries you trust.
+A **library** is a folder such as `greetings/` holding `greetings.hn`. Install one with `hn --install <folder or https address>`, then `get from greetings;`. Only install libraries you trust.
 
 ## 15. Testing
 
@@ -225,7 +223,7 @@ define add_tax using (price) { answer: price * 1.1; }
 define test_tax { check_that(add_tax(10) is 11, message: "Tax is wrong"); }
 ```
 
-Run `./hn program.hn --test`. Nobody is there to type, so the program stops at its first question and the tests run.
+Run `hn program.hn --test`. Nobody is there to type, so the program stops at its first question and the tests run.
 
 ## 16. Your first website
 

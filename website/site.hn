@@ -119,7 +119,7 @@ page download {
         code_block("curl -fsSL __ADDRESS__/install.sh | sh");
         small_heading("Windows (PowerShell)");
         code_block("irm __ADDRESS__/install.ps1 | iex");
-        sentence { show("Then check it with "); keyboard_text("hn --version"); show(". To run .hn files by double-clicking them: "); keyboard_text("hn --setup"); show("."); }
+        sentence { show("Then check it with "); keyboard_text("hn --version"); show(". The installer also makes double-clicking a .hn file run it.");  }
         subheading("By hand");
         use_file("linux.html");
         show("For any system with Python:");

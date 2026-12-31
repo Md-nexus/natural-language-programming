@@ -28,6 +28,7 @@ def main():
         site = build(folder / "site", address)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         env = {**os.environ, "HN_HOME": str(folder / "home"), "HN_BIN": str(folder / "bin"), "HN_NO_PATH": "1",
+               "HN_NO_SETUP": "1",
                "PYTHONUTF8": "1"}
         env.pop("PYTHONPATH", None)
         windows = sys.platform == "win32"

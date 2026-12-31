@@ -17,6 +17,18 @@ pip install -r requirements.txt
 python3 -m unittest discover -s tests
 ```
 
+From the source folder, `./hn` (on Windows, `hn`) runs your copy.
+
+To try the website or the playground on your computer (the website also needs `pip install markdown`):
+
+```sh
+python3 website/make_site.py
+python3 -m http.server 8766 --bind 127.0.0.1 --directory website/dist
+python3 playground/serve.py
+```
+
+The website is then at http://127.0.0.1:8766, where `install.sh` can also be tried, and the playground at http://127.0.0.1:8765. To put the website online, see [website/DEPLOY.md](website/DEPLOY.md).
+
 - Keep one change to one pull request.
 - Add a test for new behaviour.
 - Write error messages in plain English that say what to do next.
