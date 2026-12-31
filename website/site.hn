@@ -90,7 +90,7 @@ page home {
         }
         section download_way {
             subheading("Download");
-            show("For Linux, Windows and macOS. Needs Python 3.10 or newer.");
+            show("For Linux, Windows and macOS. 64-bit Linux needs nothing else first.");
             link("Install High Native __VERSION__", to: download);
         }
         section docs_way {
@@ -115,18 +115,20 @@ page download {
     top_of_page();
     main_area {
         heading("Download High Native __VERSION__");
-        sentence { show("You need "); link("Python 3.10 or newer", to: "https://www.python.org/downloads/"); show(". Nothing needs administrator rights."); }
+        sentence { show("64-bit Linux needs nothing else: High Native brings its own Python. Windows, macOS and other Linux computers need "); link("Python 3.10 or newer", to: "https://www.python.org/downloads/"); show(" first. Nothing needs administrator rights."); }
         small_heading("Linux and macOS");
         code_block("curl -fsSL __ADDRESS__/install.sh | sh");
         small_heading("Windows (PowerShell)");
         code_block("irm __ADDRESS__/install.ps1 | iex");
         sentence { show("Then check it with "); keyboard_text("hn --version"); show(". To run .hn files by double-clicking them: "); keyboard_text("hn --setup"); show("."); }
         subheading("By hand");
+        use_file("linux.html");
+        show("For any system with Python:");
         sentence { link("__WHEEL__", to: "__ADDRESS__/downloads/__WHEEL__"); show(", then "); keyboard_text("pip install __WHEEL__"); show(" in a virtual environment."); }
         show("SHA-256:");
         code_block("__SHA256__");
         subheading("Remove it");
-        sentence { show("Run "); keyboard_text("hn --remove-setup"); show(". Then delete the folder "); keyboard_text("~/.high-native"); show(" and the file "); keyboard_text("~/.local/bin/hn"); show(" (on Windows, delete "); keyboard_text("%LOCALAPPDATA%\\HighNative"); show(")."); }
+        sentence { show("Run "); keyboard_text("hn --remove-setup"); show(". Then delete the folder "); keyboard_text("~/.local/lib/high-native"); show(" and the file "); keyboard_text("~/.local/bin/hn"); show(" (on Windows, delete "); keyboard_text("%LOCALAPPDATA%\\HighNative"); show(")."); }
     }
     bottom_of_page();
 }

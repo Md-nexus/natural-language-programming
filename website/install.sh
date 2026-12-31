@@ -8,10 +8,85 @@ main() {
     address="${HN_ADDRESS:-__ADDRESS__}"
     version="__VERSION__"
     wheel="highnative-$version-py3-none-any.whl"
-    expected="__SHA256__"
-    home="${HN_HOME:-$HOME/.high-native}"
+    # The build with Python inside, for 64-bit Linux. Empty if this release has none.
+    bundle="highnative-$version-linux-x86_64.tar.gz"
+    bundle_sum="__LINUX_SHA256__"
+    home="${HN_HOME:-$HOME/.local/lib/high-native}"
     bin="${HN_BIN:-$HOME/.local/bin}"
 
+    work="$(mktemp -d)"
+    trap 'rm -rf "$work"' EXIT
+
+    # getconf names the C library only on glibc, so Alpine and macOS take the Python route.
+    if [ -n "$bundle_sum" ] && [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] &&
+        getconf GNU_LIBC_VERSION >/dev/null 2>&1; then
+        fetch "$bundle" "$bundle_sum"
+        echo "Installing into $home..."
+        tar -xzf "$work/$bundle" -C "$work"
+        make_home
+        rm -rf "$home/app" "$home/venv"
+        mv "$work/hn" "$home/app"
+        program="$home/app/hn"
+    else
+        with_python
+    fi
+
+    mkdir -p "$bin"
+    ln -sf "$program" "$bin/hn"
+    "$bin/hn" --version
+
+    # What an earlier installer put in ~/.high-native.
+    if [ -z "${HN_HOME:-}" ] && [ -d "$HOME/.high-native/venv" ]; then
+        rm -rf "$HOME/.high-native/venv"
+        rmdir "$HOME/.high-native" 2>/dev/null || true
+    fi
+    # Double-clicking was set up before, so point it at this copy.
+    if [ -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/high-native.desktop" ]; then
+        "$bin/hn" --setup >/dev/null || true
+    fi
+
+    case ":$PATH:" in
+        *":$bin:"*) echo "Done. Try: hn --version" ;;
+        *)
+            if [ -n "${HN_NO_PATH:-}" ]; then
+                echo "Done. $bin is not on your PATH."
+            else
+                add_to_path
+                echo "Done. Added hn to your PATH. Open a new terminal, then try: hn --version"
+            fi
+            ;;
+    esac
+    echo "To run .hn files by double-clicking them: hn --setup"
+}
+
+fail() {
+    echo "$1" >&2
+    exit 1
+}
+
+# fetch NAME SHA256: downloads into $work and checks it.
+fetch() {
+    echo "Downloading High Native $version..."
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$address/downloads/$1" -o "$work/$1"
+    else
+        wget -q "$address/downloads/$1" -O "$work/$1"
+    fi
+    if command -v sha256sum >/dev/null 2>&1; then
+        found="$(sha256sum "$work/$1" | cut -d ' ' -f 1)"
+    else
+        found="$(shasum -a 256 "$work/$1" | cut -d ' ' -f 1)"
+    fi
+    [ "$found" = "$2" ] || fail "The download is damaged or has been changed, so nothing was installed."
+}
+
+# A hidden folder that only you can open.
+make_home() {
+    mkdir -p "$home"
+    chmod 700 "$home"
+}
+
+with_python() {
     python=""
     for name in python3 python; do
         if command -v "$name" >/dev/null 2>&1 && "$name" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
@@ -20,26 +95,12 @@ main() {
         fi
     done
     if [ -z "$python" ] && ! command -v uv >/dev/null 2>&1; then
-        fail "High Native needs Python 3.10 or newer. Get it from https://www.python.org/downloads/ and run this again."
+        fail "High Native needs Python 3.10 or newer here. Get it from https://www.python.org/downloads/ and run this again."
     fi
-
-    work="$(mktemp -d)"
-    trap 'rm -rf "$work"' EXIT
-    echo "Downloading High Native $version..."
-    if command -v curl >/dev/null 2>&1; then
-        curl -fsSL "$address/downloads/$wheel" -o "$work/$wheel"
-    else
-        wget -q "$address/downloads/$wheel" -O "$work/$wheel"
-    fi
-    if command -v sha256sum >/dev/null 2>&1; then
-        found="$(sha256sum "$work/$wheel" | cut -d ' ' -f 1)"
-    else
-        found="$(shasum -a 256 "$work/$wheel" | cut -d ' ' -f 1)"
-    fi
-    [ "$found" = "$expected" ] || fail "The download is damaged or has been changed, so nothing was installed."
-
+    fetch "$wheel" "__SHA256__"
     echo "Installing into $home..."
-    mkdir -p "$home" "$bin"
+    make_home
+    rm -rf "$home/app"
     if command -v uv >/dev/null 2>&1; then
         uv venv --quiet --clear --python ">=3.10" "$home/venv"
         uv pip install --quiet --python "$home/venv/bin/python" "$work/$wheel"
@@ -48,20 +109,24 @@ main() {
             fail "Python cannot make its own folder here. On Ubuntu or Debian run: sudo apt install python3-venv"
         "$home/venv/bin/python" -m pip install --quiet "$work/$wheel"
     fi
-    ln -sf "$home/venv/bin/hn" "$bin/hn"
-
-    "$bin/hn" --version
-    case ":$PATH:" in
-        *":$bin:"*) echo "Done. Try: hn --version" ;;
-        *) echo "Done. To type just 'hn', add this line to your shell's start-up file, then open a new terminal:"
-           echo "    export PATH=\"$bin:\$PATH\"" ;;
-    esac
-    echo "To run .hn files by double-clicking them: hn --setup"
+    program="$home/venv/bin/hn"
 }
 
-fail() {
-    echo "$1" >&2
-    exit 1
+# Adds $bin to PATH in the start-up files of the shells in use, once.
+add_to_path() {
+    line="export PATH=\"$bin:\$PATH\"  # High Native"
+    zshrc="${ZDOTDIR:-$HOME}/.zshrc"
+    case "${SHELL:-}" in */zsh) touch "$zshrc" ;; */bash) touch "$HOME/.bashrc" ;; esac
+    touch "$HOME/.profile"
+    for file in "$HOME/.profile" "$HOME/.bash_profile" "$HOME/.bashrc" "$zshrc"; do
+        if [ -f "$file" ] && ! grep -qF "$line" "$file"; then
+            printf '\n%s\n' "$line" >>"$file"
+        fi
+    done
+    if [ -d "$HOME/.config/fish" ]; then
+        mkdir -p "$HOME/.config/fish/conf.d"
+        printf 'fish_add_path "%s"\n' "$bin" >"$HOME/.config/fish/conf.d/high-native.fish"
+    fi
 }
 
 main

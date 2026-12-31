@@ -10,7 +10,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-HN = Path(__file__).resolve().parent.parent / "dist" / ("hn.exe" if sys.platform == "win32" else "hn")
+HN = Path(__file__).resolve().parent.parent / "dist" / "hn" / ("hn.exe" if sys.platform == "win32" else "hn")
 env = {**os.environ, "PATH": "", "PYTHONUTF8": "1"}
 env.pop("PYTHONPATH", None)
 
@@ -58,6 +58,8 @@ with tempfile.TemporaryDirectory() as folder:
     Path(folder, "site.hn").write_text('style heading { colour: "green"; }\npage home { heading("Hi"); }', encoding="utf-8")
     assert "High Native" in hn("--version")
     assert "Hello from High Native" in hn("hello.hn")
+    Path(folder, "library.hn").write_text('show(use_python("statistics.median", inputs: [[3, 1, 2]]));', encoding="utf-8")
+    assert "2" in hn("library.hn")
     hn("--publish", "site.hn", "plain")
     assert "Hi</h1>" in Path(folder, "plain", "index.html").read_text(encoding="utf-8")
     hn("--publish", "--server", "site.hn", "server")

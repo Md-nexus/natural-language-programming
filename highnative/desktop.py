@@ -20,9 +20,25 @@ def _python():
     return str(path.with_name("python.exe") if path.name.lower() == "pythonw.exe" else path)
 
 
+def _start():
+    """The command that runs High Native: the built program itself, or Python with launch.py."""
+    return [sys.executable] if getattr(sys, "frozen", False) else [_python(), str(LAUNCHER)]
+
+
+def _system_env():
+    """The built program points LD_LIBRARY_PATH at its own libraries. Other programs must not get that."""
+    env = dict(os.environ)
+    if getattr(sys, "frozen", False):
+        before = env.pop("LD_LIBRARY_PATH_ORIG", None)
+        env.pop("LD_LIBRARY_PATH", None)
+        if before is not None:
+            env["LD_LIBRARY_PATH"] = before
+    return env
+
+
 def _quietly(*command):
     if shutil.which(command[0]):
-        subprocess.run(command, check=False, capture_output=True)
+        subprocess.run(command, check=False, capture_output=True, env=_system_env())
 
 
 def tell(message):
@@ -75,7 +91,8 @@ def ask_in_box(path):
     if not shutil.which("zenity"):
         return False
     asked = subprocess.run(["zenity", "--question", "--no-markup", "--default-cancel", "--title=High Native",
-                            "--ok-label=Run it", f"--text={path}\n\n{WARNING}"], check=False, capture_output=True)
+                            "--ok-label=Run it", f"--text={path}\n\n{WARNING}"], check=False, capture_output=True,
+                           env=_system_env())
     return asked.returncode == 0
 
 
@@ -99,7 +116,8 @@ def _icon_places(data):
     theme = ""
     if shutil.which("gsettings"):
         asked = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "icon-theme"],
-                               check=False, capture_output=True, text=True)
+                               check=False, capture_output=True, text=True,
+                               env=_system_env())
         theme = asked.stdout.strip().strip("'")
     # GNOME searches the whole active theme before hicolor, so a theme's plain text
     # icon would win. Add a copy to each size folder the theme has.
@@ -144,11 +162,11 @@ def _linux(remove):
                         '      <match type="string" offset="0:8192" value="\\npage "/>\n'
                         '    </magic>\n  </mime-type>\n</mime-info>\n', encoding="utf-8")
         entry.write_text("[Desktop Entry]\nType=Application\nName=High Native\n"
-                         f"Exec={_desktop_word(_python())} {_desktop_word(str(LAUNCHER))} --open %f\n"
+                         f"Exec={' '.join(map(_desktop_word, _start()))} --open %f\n"
                          f"Icon=high-native\nTerminal=true\nMimeType={KIND};\nCategories=Development;\n", encoding="utf-8")
         # Websites open in the browser, so they need no terminal.
         hidden.write_text("[Desktop Entry]\nType=Application\nName=High Native website\n"
-                          f"Exec={_desktop_word(_python())} {_desktop_word(str(LAUNCHER))} --open-website %f\n"
+                          f"Exec={' '.join(map(_desktop_word, _start()))} --open-website %f\n"
                           f"Icon=high-native\nTerminal=false\nNoDisplay=true\nMimeType={WEBSITE};\n",
                           encoding="utf-8")
     _quietly("update-mime-database", str(data / "mime"))
@@ -172,7 +190,7 @@ def _windows(remove):
         classes + r"\HighNative.File\DefaultIcon": str(ICONS / "file.ico"),
         classes + r"\HighNative.File\shell": "open",
         classes + r"\HighNative.File\shell\open": "Run",
-        classes + r"\HighNative.File\shell\open\command": f'"{_python()}" "{LAUNCHER}" --open "%1"',
+        classes + r"\HighNative.File\shell\open\command": ' '.join(f'"{word}"' for word in _start()) + ' --open "%1"',
     }
     if remove:
         for key in reversed(list(keys)):
@@ -205,7 +223,7 @@ def _mac(remove):
     app.parent.mkdir(exist_ok=True)
     script = f'''on open theFiles
     repeat with oneFile in theFiles
-        set theCommand to quoted form of {_apple_text(_python())} & " " & quoted form of {_apple_text(str(LAUNCHER))} & " --open " & quoted form of POSIX path of oneFile
+        set theCommand to {' & " " & '.join(f"quoted form of {_apple_text(word)}" for word in _start())} & " --open " & quoted form of POSIX path of oneFile
         tell application "Terminal"
             activate
             do script theCommand
@@ -232,8 +250,6 @@ end open
 
 def setup(remove=False):
     """Returns (worked, what to say)."""
-    if getattr(sys, "frozen", False):      # the standalone program has no launch.py to point at
-        return False, "Opening files by double-clicking isn't available in the standalone hn yet."
     system = {"win32": _windows, "darwin": _mac}.get(sys.platform, _linux)
     try:
         system(remove)

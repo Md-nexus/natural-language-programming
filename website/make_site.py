@@ -74,7 +74,7 @@ def convert(text):
                   lambda m: f'href="{m.group(1).lower()}.html{m.group(2) or ""}"', body)
 
 
-def publish_site(out, values):
+def publish_site(out, values, linux_sum=None):
     """Publishes website/site.hn, with a page for each document, at the addresses the site has always had."""
     from highnative.publish import publish
 
@@ -84,6 +84,9 @@ def publish_site(out, values):
     sample = re.sub(r"(?m)^(.*\S)[ \t]+(//.*)$", r"\2\n\1", (ROOT / "examples" / "coffee_shop.hn").read_text(encoding="utf-8"))
     fragments = {"sample.html": "<pre><code>" + colour(sample, ON_DARK) + "</code></pre>",
                  "versions.html": convert((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))}
+    fragments["linux.html"] = "" if not linux_sum else (
+        f'<p>64-bit Linux, with Python inside: <a href="/downloads/{linux_bundle()}">{linux_bundle()}</a></p>'
+        f"<p>SHA-256:</p><pre><code>{linux_sum}</code></pre>")
     listed = []
     for name, title, about in DOCS:
         page = name.lower()
@@ -143,6 +146,10 @@ def version_of(wheel):
     return tuple(int(n) if n.isdigit() else 0 for n in wheel.name.split("-")[1].split("."))
 
 
+def linux_bundle():
+    return f"highnative-{__version__}-linux-x86_64.tar.gz"
+
+
 def downloads(out):
     """Puts every released wheel, and the current one, in downloads/. Newest first."""
     folder = out / "downloads"
@@ -153,8 +160,11 @@ def downloads(out):
         with tempfile.TemporaryDirectory() as scratch:
             wheel = make_wheel(scratch)
             shutil.copy(wheel, folder / wheel.name)
+    bundle = HERE / "releases" / linux_bundle()      # made by packaging/standalone.py --release
+    if bundle.is_file():
+        shutil.copy(bundle, folder / bundle.name)
     wheels = sorted(folder.glob("*.whl"), key=version_of, reverse=True)
-    sums = {w.name: hashlib.sha256(w.read_bytes()).hexdigest() for w in wheels}
+    sums = {w.name: hashlib.sha256(w.read_bytes()).hexdigest() for w in [*wheels, *folder.glob("*.tar.gz")]}
     (folder / "SHA256SUMS.txt").write_text("".join(f"{s}  {n}\n" for n, s in sums.items()), encoding="utf-8")
     return sums
 
@@ -172,7 +182,7 @@ def build(out=HERE / "dist", address=LOCAL):
     current = f"highnative-{__version__}-py3-none-any.whl"
     for script in ("install.sh", "install.ps1"):
         text = (HERE / script).read_text(encoding="utf-8")
-        text = text.replace("__ADDRESS__", address).replace("__VERSION__", __version__).replace("__SHA256__", sums[current])
+        text = text.replace("__ADDRESS__", address).replace("__VERSION__", __version__).replace("__SHA256__", sums[current]).replace("__LINUX_SHA256__", sums.get(linux_bundle(), ""))
         (out / script).write_text(text, encoding="utf-8", newline="\n")
 
     shutil.copy(HERE / "site.hn", out / "site.hn")     # the website links to its own program
@@ -191,7 +201,8 @@ def build(out=HERE / "dist", address=LOCAL):
     shutil.copy(ROOT / "docs" / "AI.md", out / "docs" / "AI.md")     # llms.txt points to the plain files
     for name in ("LEARN.md", "REFERENCE.md"):
         shutil.copy(ROOT / "docs" / name, out / "docs" / name)
-    publish_site(out, {"ADDRESS": address, "VERSION": __version__, "WHEEL": current, "SHA256": sums[current]})
+    publish_site(out, {"ADDRESS": address, "VERSION": __version__, "WHEEL": current, "SHA256": sums[current]},
+                 sums.get(linux_bundle()))
 
     build_playground(out / "playground")
     inside = out / "playground" / "index.html"

@@ -4,7 +4,7 @@ This takes you from nothing to building your own programs and websites. You don'
 
 ## 1. Get ready
 
-You need Python 3.10 or newer. Install High Native from the website's download page, then check it with `hn --version`.
+Install High Native from the website's download page, then check it with `hn --version`. 64-bit Linux needs nothing else first; other computers need Python 3.10 or newer.
 
 If you have the source code instead, run `pip install -r requirements.txt` once in its folder, and type `./hn` where this guide says `hn` (on Windows, `hn`).
 

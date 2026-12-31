@@ -43,10 +43,11 @@ def main():
         shell = subprocess.run([str(hn), "--shell"], input="show(6 * 7);\nexit\n", env=env, cwd=folder,
                                capture_output=True, encoding="utf-8", check=True, timeout=60)
         assert "42" in shell.stdout, shell.stdout + shell.stderr
-        python = folder / "home" / "venv" / ("Scripts/python.exe" if windows else "bin/python")
-        subprocess.run([str(python), "-c", "from highnative.editor import PAGES\n"
-                        "assert (PAGES / 'index.html').is_file() and (PAGES / 'helper.js').is_file()"],
-                       env=env, cwd=folder, check=True, timeout=60)
+        if (folder / "home" / "venv").is_dir():       # the Python route, not the build with Python inside
+            python = folder / "home" / "venv" / ("Scripts/python.exe" if windows else "bin/python")
+            subprocess.run([str(python), "-c", "from highnative.editor import PAGES\n"
+                            "assert (PAGES / 'index.html').is_file() and (PAGES / 'helper.js').is_file()"],
+                           env=env, cwd=folder, check=True, timeout=60)
         server.shutdown()
     print("The installer works.")
 

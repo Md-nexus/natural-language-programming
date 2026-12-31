@@ -12,4 +12,5 @@ playground/dist/
 build/
 *.egg-info/
 website/dist/
+website/releases/*.tar.gz
 dist/
