@@ -1,0 +1,3 @@
+lark
+regex
+tzdata; sys_platform == "win32"

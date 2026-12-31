@@ -1,0 +1,82 @@
+// Corner Market: a small shop's till and stock book.
+// Run it:   ./hn examples/market.hn
+// Rules and tests are in market_rules.hn.
+// Lesson:   docs/BUILD_A_MARKET.md
+
+// Saved between runs.
+keep shelves = {
+    "Rice": {"price": $12, "amount": 20},
+    "Beans": {"price": $9, "amount": 15},
+    "Milk": {"price": $3, "amount": 6},
+    "Bread": {"price": $2, "amount": 4}
+};
+keep sales = [];
+
+get from market_rules;
+
+define show_stock {
+    show("");
+    for_each item in shelves {
+        set price = shelves[item]["price"];
+        set amount = shelves[item]["amount"];
+        set label = pad_text(item, to: 10);
+        show("{label} {price}   {amount} left");
+    }
+}
+
+define sell {
+    set basket = [];
+    repeat {
+        set item = ask_choice("What are they buying?", from: shelves);
+        set quantity = ask_whole_number("How many?", at_least: 1);
+        try {
+            take_from_shelf(shelves, item: item, quantity: quantity);
+            add(make_line(item, quantity: quantity, price: shelves[item]["price"]), to: basket);
+        } if_it_fails ("stock") {
+            set why = problem_message();
+            show(why);
+        }
+        if (not confirm("Anything else?")) { stop; }
+    }
+    if (count(basket) is 0) { show("Nothing was sold."); }
+    otherwise {
+        show("");
+        show("--- Receipt ---");
+        for_each line in basket { set words = line.words(); show(words); }
+        set total = basket_total(basket);
+        show("Total: {total}");
+        add({"day": to_text(today), "total": total}, to: sales);
+    }
+}
+
+define restock {
+    set item = ask_choice("Which shelf?", from: shelves);
+    set extra = ask_whole_number("How many arrived?", at_least: 1);
+    set shelves[item]["amount"] = shelves[item]["amount"] + extra;
+    set now_there = shelves[item]["amount"];
+    show("{item}: {now_there} on the shelf.");
+}
+
+define report {
+    set served = count(sales);
+    set money = takings(sales);
+    show("Customers served: {served}");
+    show("Money taken: {money}");
+    set low = running_low(shelves);
+    if (count(low) is_more_than 0) {
+        set names = join_text(low, by: ", ");
+        show("Order soon: {names}");
+    }
+}
+
+show("Welcome to Corner Market.");
+repeat {
+    show("");
+    set choice = ask_choice("What now?", from: ["Sell", "Stock", "Restock", "Report", "Close"]);
+    if (choice is "Sell") { sell(); }
+    or_if (choice is "Stock") { show_stock(); }
+    or_if (choice is "Restock") { restock(); }
+    or_if (choice is "Report") { report(); }
+    otherwise { stop; }
+}
+show("Goodbye.");

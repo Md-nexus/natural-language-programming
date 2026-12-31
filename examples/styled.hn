@@ -1,0 +1,27 @@
+// A small page showing styles. Run it with: ./hn examples/styled.hn
+
+style page { background: "#fbf7f0"; colour: "#222222"; }
+style heading { colour: "dark green"; size: "huge"; place: "centre"; }
+style card { background: "white"; rounded: "yes"; box_shadow: "0 2px 8px #0002"; }
+style button { background: "dark green"; rounded: "a lot"; place: "centre"; }
+style button pointed_at { background: "#0072b2"; }
+style drawing { place: "centre"; }
+style columns on_phones { display: "block"; }
+
+page home {
+    heading("Mama's Kitchen");
+    columns {
+        card { subheading("Tea"); show("Hot and fresh."); }
+        card { subheading("Cake"); show("Baked today."); }
+    }
+    tabs {
+        tab("Morning") { show("Open from 8."); }
+        tab("Evening") { show("Closed at 6."); }
+    }
+    drawing(200, height: 60) {
+        draw_circle(40, y: 30, radius: 20);
+        draw_text("Since 2026", x: 75, y: 35);
+    }
+    popup("Where are we?") { show("Next to the market."); }
+    button("Say hello") { show("Hello!"); }
+}

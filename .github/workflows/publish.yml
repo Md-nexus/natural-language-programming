@@ -1,0 +1,29 @@
+# Uploads the package to TestPyPI or PyPI. Only runs when started by hand.
+# Setup: add this repository as a trusted publisher on PyPI and TestPyPI, with environments named pypi and testpypi.
+name: publish
+on:
+  workflow_dispatch:
+    inputs:
+      where:
+        description: Where to upload
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.where }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ inputs.where == 'testpypi' && 'https://test.pypi.org/legacy/' || 'https://upload.pypi.org/legacy/' }}

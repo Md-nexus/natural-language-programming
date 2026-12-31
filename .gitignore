@@ -1,0 +1,15 @@
+__pycache__/
+*.kept.json
+*.visitors.json
+*.accounts.json
+*.payments.json
+*_published/
+*.new
+.*.swp
+uploads/
+hn_libraries/
+playground/dist/
+build/
+*.egg-info/
+website/dist/
+dist/

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>High Native editor</title>
+<style>
+:root { color-scheme: light dark; --page: #fbfaf7; --text: #1d1d1f; --box: #fff; --line: #d9d6ce; --accent: #00664b;
+  --keyword: #0061a0; --action: #007555; --string: #a84a00; --number: #9c3f76; --comment: #6b6b6b; }
+@media (prefers-color-scheme: dark) { :root { --page: #15171a; --text: #ececec; --box: #1d2024; --line: #363a40; --accent: #3cc99c;
+  --keyword: #69b7ee; --action: #3cc99c; --string: #f0a060; --number: #e39ac5; --comment: #9a9a9a; } }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--page); color: var(--text); font-family: system-ui, sans-serif; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button, select, input { font: inherit; color: var(--text); background: var(--box); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
+@media (max-width: 800px) { main { grid-template-columns: 1fr; grid-template-rows: 3fr 2fr; } }
+.write { position: relative; min-height: 0; min-width: 0; background: var(--box); border: 1px solid var(--line); border-radius: 8px; }
+textarea, #paint { position: absolute; inset: 0; margin: 0; padding: 12px; border: 0; font: 14px/1.5 ui-monospace, monospace; white-space: pre; overflow: auto; tab-size: 4; }
+textarea { background: transparent; color: transparent; caret-color: var(--text); resize: none; z-index: 1; }
+#paint { overflow: hidden; }
+.hn-keyword { color: var(--keyword); } .hn-action { color: var(--action); } .hn-text { color: var(--string); }
+.hn-number { color: var(--number); } .hn-comment { color: var(--comment); }
+.side { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+#output { flex: 1; margin: 0; padding: 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--box); border: 1px solid var(--line); border-radius: 8px; font: 14px/1.5 ui-monospace, monospace; }
+#answer { display: flex; gap: 8px; } #answer input { flex: 1; min-width: 0; }
+#hint { min-height: 1.4em; font: 13px ui-monospace, monospace; color: var(--comment); }
+#hint button { padding: 2px 8px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <select id="file" aria-label="Program"></select><button id="new">New</button><button id="save">Save</button><button id="export">Export a copy</button>
+  <button id="run">Run</button><button id="check">Check</button><button id="test">Test</button><button id="stop">Stop</button>
+  <span id="status" role="status"></span>
+</div>
+<main>
+  <div class="write"><pre id="paint" aria-hidden="true"></pre><textarea id="code" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Program text"></textarea></div>
+  <div class="side">
+    <pre id="output" aria-live="polite"></pre>
+    <form id="answer" hidden><input id="typed" autocomplete="off" aria-label="Your answer"><button>Send</button></form>
+  </div>
+</main>
+<div id="hint" role="status">Type a word such as if, then press space. Tab finishes a word. Shift+Tab leaves the box.</div>
+<script src="/helper.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const call = async (what, body = {}) => {
+  const reply = await fetch(what, { method: "POST", headers: { "X-HN-Key": "{{KEY}}" }, body: JSON.stringify(body) });
+  const said = await reply.json();
+  if (!reply.ok) throw new Error(said.problem);
+  return said;
+};
+let name = "", saved = "", draw = () => {}, round = 0;
+
+const fail = (error) => { $("status").textContent = "Problem: " + error.message; };
+function list(files) {
+  $("file").replaceChildren(...[...new Set([...files, name])].sort().map((f) => new Option(f, f, false, f === name)));
+}
+async function open(wanted) {
+  name = wanted;
+  saved = $("code").value = (await call("/open", { name })).text;
+  draw();
+}
+async function save() {
+  const text = $("code").value;
+  list((await call("/save", { name, text })).files);
+  saved = text;
+  $("status").textContent = "Saved " + name;
+}
+async function follow(mine) {
+  let start = 0;
+  while (mine === round) {
+    const news = await call("/output", { start });
+    if (mine !== round) return;
+    start = news.next;
+    if (news.text) {
+      const secret = news.text.includes("\u0001");
+      if (secret) $("typed").type = "password";
+      $("output").append(news.text.replaceAll("\u0001", ""));
+      $("output").scrollTop = $("output").scrollHeight;
+    }
+    $("answer").hidden = !news.running;
+    $("status").textContent = news.running ? "Running…" : "Finished";
+    if (!news.running) return;
+    await new Promise((done) => setTimeout(done, 150));
+  }
+}
+async function go(mode) {
+  const text = $("code").value;
+  await call("/run", { name, text, mode });
+  saved = text;
+  $("output").textContent = "";
+  follow(++round).catch(fail);
+}
+
+$("answer").onsubmit = (event) => {
+  event.preventDefault();
+  const line = $("typed").value;
+  $("output").append(($("typed").type === "password" ? "" : line) + "\n");
+  $("typed").value = "";
+  $("typed").type = "text";
+  call("/input", { line }).catch(fail);
+};
+for (const mode of ["run", "check", "test"]) $(mode).onclick = () => go(mode).catch(fail);
+$("stop").onclick = () => call("/stop").catch(fail);
+$("save").onclick = () => save().catch(fail);
+$("export").onclick = () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([$("code").value], { type: "text/plain" }));
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(link.href);
+};
+$("file").onchange = async () => {
+  try {
+    const wanted = $("file").value;
+    if ($("code").value !== saved) await save();
+    await open(wanted);
+    list([...$("file").options].map((o) => o.value));
+  } catch (error) { fail(error); }
+};
+$("new").onclick = async () => {
+  let wanted = prompt("Name of the new program");
+  if (!wanted) return;
+  if (!wanted.endsWith(".hn")) wanted += ".hn";
+  try {
+    if ($("code").value !== saved) await save();
+    await open(wanted);
+    list((await call("/files")).files);
+  } catch (error) { fail(error); }
+};
+document.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "s") { event.preventDefault(); save().catch(fail); }
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); go("run").catch(fail); }
+});
+addEventListener("beforeunload", (event) => { if ($("code").value !== saved) event.preventDefault(); });
+
+(async () => {
+  const words = await (await fetch("/words.json")).json();
+  draw = HN.attach($("code"), $("paint"), $("hint"), words);
+  const { files, first } = await call("/files");
+  await open(first || files[0] || "untitled.hn");
+  list(files);
+})().catch(fail);
+</script>
+</body>
+</html>

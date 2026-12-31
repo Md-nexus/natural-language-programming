@@ -1,0 +1,9 @@
+# The Vanta car website on Vercel: the same car.hn that runs on your own computer.
+FROM python:3.12-slim
+WORKDIR /srv
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY highnative highnative
+COPY examples/car.hn examples/car_one.jpg examples/car_terra.jpg examples/car_gt.jpg examples/
+ENV PORT=80 PYTHONUNBUFFERED=1 HN_PUBLIC_ADDRESS=https://high-native.vercel.app
+CMD ["python", "-m", "highnative.vercel", "examples/car.hn"]

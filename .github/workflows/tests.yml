@@ -1,0 +1,29 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.12"]
+        include:
+          - os: ubuntu-latest
+            python: "3.10"        # the oldest the installers accept
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt markdown
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} python -u -m unittest discover -s tests -v
+        timeout-minutes: 5
+      - name: Install from the website, as a visitor would
+        run: python website/check_install.py
+        timeout-minutes: 6

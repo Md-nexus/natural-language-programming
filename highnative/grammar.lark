@@ -1,0 +1,143 @@
+// High Native grammar, draft 0.1 (Lark, LALR). Explained in GRAMMAR.md.
+
+start: (get_line | define | thing_def | style_block | movement_block | page_block | statement)*
+
+// Other files and actions: top level only
+get_line: "get" [NAME] "from" NAME ";"
+define: "define" NAME ["using" "(" parameter ("," parameter)* ")"] block
+parameter: NAME ["=" expr]
+thing_def: "thing" NAME ["from" NAME] ["using" "(" parameter ("," parameter)* ")"] "{" define* "}"
+together_block: "together" block
+style_block: "style" TARGET [style_inside] [TARGET] "{" style_line* "}"
+style_inside: "in" TARGET
+movement_block: "movement" NAME "{" movement_step+ "}"
+movement_step: TARGET "{" style_line* "}"
+style_line: TARGET ":" (TEXT | NUMBER) ";"
+TARGET: /[a-z_][a-z0-9_]*/
+
+block: "{" (statement | define)* "}"
+
+// Websites
+page_block: "page" NAME ["using" "(" NAME ")"] block
+popup_block: "popup" "(" expr ")" block
+tab_block: "tab" "(" expr ")" block
+drawing_block: "drawing" "(" expr "," label ":" expr ")" block
+section_block: "section" NAME block
+button_block: "button" "(" expr ["," button_style] ")" block
+button_style: "style_name" ":" expr
+box_block: box_kind block
+!box_kind: "sentence" | "tabs" | "form_area" | "columns" | "card" | "top_menu" | "header" | "footer" | "sidebar" | "article_area" | "main_area" | "search_area" | "address_area"
+fold_block: "fold_out" "(" expr ")" block
+while_block: "while" "(" expr ")" block
+
+?statement: set_line
+          | keep_line
+          | visitor_line
+          | call ";"              -> call_line
+          | if_block
+          | repeat_block
+          | for_each_block
+          | try_block
+          | section_block
+          | button_block
+          | box_block
+          | fold_block
+          | popup_block
+          | tab_block
+          | drawing_block
+          | while_block
+          | together_block
+          | "give" ":" expr ";"    -> give_line
+          | set_many
+          | NAME "." NAME "(" [arguments] ")" ";" -> method_line
+          | "skip" ";"            -> skip_line
+          | "stop" ";"            -> stop_line
+          | "answer" ":" expr ("," expr)* ";" -> answer_line
+
+set_line: "set" [OUTSIDE] NAME [path] "=" expr ";"
+path: step+
+step: "[" expr "]" -> index
+    | "." NAME    -> dot
+set_many: "set" NAME ("," NAME)+ "=" expr ";"
+visitor_line: "keep_for_visitor" NAME "=" expr ";"
+keep_line: "keep" NAME "=" expr ["," "was" ":" NAME] ";"
+
+if_block: "if" "(" expr ")" block or_if* [otherwise]
+or_if: "or_if" "(" expr ")" block
+otherwise: "otherwise" block
+
+repeat_block: "repeat" [count "times"] block
+?count: number | name | "(" expr ")"
+
+for_each_block: "for_each" NAME "in" expr block
+try_block: "try" block handler* [afterwards]
+handler: "if_it_fails" ["(" expr ")"] block
+afterwards: "afterwards" block
+
+// Values. "and" and "or" cannot be mixed without parentheses.
+?expr: not_expr
+     | not_expr ("and" not_expr)+   -> all_of
+     | not_expr ("or" not_expr)+    -> any_of
+?not_expr: "not" not_expr           -> negation
+         | comparison
+?comparison: sum
+           | sum COMPARE sum        -> compare
+?sum: product
+    | sum PLUS product              -> add_or_take
+?product: unary
+        | product TIMES_OR_DIVIDE unary -> multiply_or_divide
+?unary: "-" unary                   -> negative
+      | duration
+?duration: postfix
+         | postfix UNIT             -> length_of_time
+?postfix: atom
+        | postfix "[" expr "]"      -> lookup
+        | postfix "." NAME          -> field
+        | postfix "." NAME "(" [arguments] ")" -> method
+
+?atom: number
+     | MONEY                        -> money
+     | TEXT                         -> text
+     | name
+     | call
+     | "[" [expr ("," expr)*] "]"   -> list_value
+     | "{" [pair ("," pair)*] "}"   -> map_value
+     | "(" expr ")"
+     | "nothing"                    -> nothing
+     | "yes"                        -> yes
+     | "no"                         -> no
+     | LETTER_MONEY                 -> letter_money
+     | "position"                   -> position
+     | "today"                      -> today
+     | "tomorrow"                   -> tomorrow
+     | "yesterday"                  -> yesterday
+     | "now"                        -> now
+     | "using" "(" [NAME ("," NAME)*] ")" ":" expr -> quick
+
+pair: expr ":" expr
+number: NUMBER
+name: NAME
+
+// Calling an action: the first input may be bare, later ones are labelled
+call: NAME "(" [arguments] ")"
+arguments: first_argument ("," labelled)*
+?first_argument: expr | labelled
+labelled: label ":" expr
+!label: NAME | "from" | "in"
+
+COMPARE: /(is_not|is_more_than|is_less_than|is_at_least|is_at_most|is|contains)\b/
+PLUS: "+" | "-"
+TIMES_OR_DIVIDE: "*" | "/"
+UNIT: /(seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b/
+OUTSIDE: /outside\b/
+
+NAME: /(?!(set|keep|keep_for_visitor|if|or_if|otherwise|repeat|times|stop|try|if_it_fails|today|tomorrow|yesterday|now|nothing|yes|no|page|section|button|columns|card|top_menu|header|footer|sidebar|fold_out|while|skip|sentence|tabs|tab|form_area|popup|drawing|style|movement|thing|together|give|afterwards|article_area|main_area|search_area|address_area|get|from|contains|define|using|answer|for_each|in|position|outside|was|is|is_not|is_more_than|is_less_than|is_at_least|is_at_most|and|or|not)\b)[^\W\d]\w*/
+NUMBER: /\d+(\.\d+)?/
+MONEY: /\p{Sc}\d+(\.\d+)?/
+// A declared letter currency with a fraction, such as KSh4.50
+LETTER_MONEY.2: /[^\W\d_]+\d+\.\d+/
+TEXT: /"""[\s\S]*?"""|"(\\.|[^"\\\n])*"/
+
+COMMENT: /\/\/[^\n]*/
+%ignore COMMENT
+%ignore /\s+/

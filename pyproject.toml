@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "highnative"
+dynamic = ["version"]
+description = "A programming language you can read before you learn it."
+readme = "README.md"
+license = "LicenseRef-HighNative-Source-Available-1.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Md-nexus" }]
+requires-python = ">=3.10"
+dependencies = ["lark", "regex", "tzdata; sys_platform == 'win32'"]
+
+[project.scripts]
+hn = "highnative.__main__:cli"
+
+[tool.setuptools]
+packages = ["highnative", "highnative.icons"]
+
+[tool.setuptools.package-data]
+highnative = ["grammar.lark", "icons/*", "editor/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "highnative.__version__" }

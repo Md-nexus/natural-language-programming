@@ -1,0 +1,64 @@
+theme("forest");
+
+set prices = { "Bread": $2, "Honey": $6, "Jam": $4 };
+keep orders = [];                  // shared by everyone
+keep_for_visitor basket = [];      // one for each visitor
+keep_for_visitor total = $0;
+
+define menu_bar {
+    top_menu {
+        link("Home", to: home);
+        link("Shop", to: order);
+        link("Basket", to: my_basket);
+    }
+}
+
+page home {
+    menu_bar();
+    heading("Green Leaf Market");
+
+    columns {
+        card {
+            show("Fresh");
+            bullet_list(["Baked daily", "Local honey"]);
+        }
+        card {
+            show("Prices");
+            table(prices, headings: ["Item", "Price"]);
+        }
+    }
+}
+
+page order {
+    menu_bar();
+    heading("Shop");
+
+    set item = drop_down("Item", from: prices);
+    set quantity = number_box("How many?", at_least: 1);
+
+    button("Add to basket") {
+        add("{quantity} x {item}", to: basket);
+        set outside total = total + prices[item] * quantity;
+        show("Added {quantity} x {item}.");
+    }
+}
+
+page my_basket {
+    menu_bar();
+    heading("Your basket");
+
+    if (count(basket) is 0) {
+        show("Nothing here yet.");
+    } otherwise {
+        bullet_list(basket);
+        show("Total: {total}");
+        set name = text_box("Your name");
+
+        button("Place order") {
+            add("{name}: {basket} ({total})", to: orders);
+            set outside basket = [];
+            set outside total = $0;
+            show("Thank you, {name}. Your order is in.");
+        }
+    }
+}

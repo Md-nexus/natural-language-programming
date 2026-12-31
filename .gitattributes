@@ -1,0 +1,4 @@
+* text=auto
+hn text eol=lf
+*.hn text eol=lf
+*.cmd text eol=crlf

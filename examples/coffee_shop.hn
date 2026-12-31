@@ -1,0 +1,16 @@
+set menu = { "coffee": $3, "tea": $2, "cake": $4 };    // item: price
+set shop = "Mama's Kitchen";
+
+show("Welcome to {shop}!");
+set name = ask("What is your name?");
+show(menu);
+
+set item = ask_choice("What would you like?", from: menu);
+set quantity = ask_number("How many?", at_least: 1);
+set total = menu[item].price * quantity;
+
+if (confirm("That is {total}. Place the order?")) {
+    show("Thank you, {name}!");
+} otherwise {
+    show("No problem. Come back soon.");
+}

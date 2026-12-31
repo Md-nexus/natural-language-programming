@@ -1,0 +1,54 @@
+High Native Source-Available License 1.0
+
+Copyright (c) 2026 Md-nexus. All rights reserved.
+
+High Native is source-available. It is not open source. "High Native" below
+means the software and documentation in this project. "You" means anyone who
+uses it. You get only the permissions written here, and only while you follow
+these terms.
+
+1. What you may do
+   a. Read and study High Native.
+   b. Install and run unchanged copies obtained from the author's official
+      channels, for any purpose, including commercial work.
+   c. Write High Native programs, and copy and adapt the examples and code in
+      the documentation into them.
+   d. Give the documentation to a person or an AI tool to help you write High
+      Native programs.
+
+2. Your programs are yours
+   The author claims no ownership of programs, websites or apps you make. Where
+   one needs parts, or all, of High Native to run (for example generated code,
+   the runtime, a packaged app or your web server), you may copy and distribute
+   those parts with it, including commercially. They stay under this license.
+   This does not let you offer High Native itself, or a product whose main
+   value is High Native, such as a programming language, editor, playground or
+   code-running service based on it.
+
+3. Contributing
+   You may fork the official repository and change High Native to test and
+   propose contributions to it. You may share those changes only for that
+   purpose. Contributions are made under the Contributor License Agreement in
+   CLA.md.
+
+4. What you may not do
+   Except as sections 1 to 3 or applicable law allow, you may not copy, change,
+   redistribute, repackage, sell, rent, sublicense or host High Native, or
+   publish your own version of it. This license gives no right to use the High
+   Native name or logo for your own product. Saying that something was made
+   with High Native is fine.
+
+5. GitHub
+   This license does not reduce the rights GitHub's Terms of Service give to
+   users of GitHub to view and fork a public repository.
+
+6. Ending
+   If you break these terms, your permissions end. They return if you stop and
+   fix the breach within 30 days of learning of it.
+
+7. No warranty
+   High Native is provided "as is", without warranty of any kind. As far as the
+   law allows, the author is not liable for any claim, damage or loss arising
+   from High Native or its use.
+
+For any other use, ask the author for written permission.

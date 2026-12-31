@@ -1,0 +1,15 @@
+name: Something was confusing
+description: A word, an error message or a guide was hard to understand
+body:
+  - type: textarea
+    id: where
+    attributes:
+      label: What did you read?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you think it meant?
+    validations:
+      required: true

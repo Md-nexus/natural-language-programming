@@ -1,0 +1,19 @@
+keep tasks = [];    // empty the first time, remembered after that
+
+repeat {
+    set action = ask_choice("What next?", from: ["add", "finish", "show", "quit"]);
+
+    if (action is "add") {
+        set task = ask("What do you need to do?");
+        add(task, to: tasks);
+    } or_if (action is "finish") {
+        set done = ask_choice("Which one?", from: tasks);
+        remove(done, from: tasks);
+    } or_if (action is "show") {
+        for_each task in tasks {
+            show("{position}. {task}");
+        }
+    } or_if (action is "quit") {
+        stop;
+    }
+}

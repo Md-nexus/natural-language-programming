@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>High Native playground</title>
+<style>
+:root { color-scheme: light dark; --page: #fbfaf7; --text: #1d1d1f; --box: #fff; --line: #d9d6ce; --accent: #00664b; }
+@media (prefers-color-scheme: dark) { :root { --page: #15171a; --text: #ececec; --box: #1d2024; --line: #363a40; --accent: #3cc99c; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; background: var(--page); color: var(--text); font-family: system-ui, sans-serif; }
+h1 { font-size: 1.25rem; margin: 0 0 4px; }
+p { margin: 0 0 12px; }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+section { min-width: 0; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; min-height: 36px; align-items: center; }
+button, select, input { font: inherit; color: var(--text); background: var(--box); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; }
+button.main { border-color: var(--accent); font-weight: bold; }
+button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: .5; }
+textarea, pre { width: 100%; height: 60vh; margin: 0; padding: 12px; background: var(--box); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: 14px/1.5 ui-monospace, monospace; }
+.write { position: relative; height: 60vh; background: var(--box); border-radius: 8px; }
+.write textarea, #paint { position: absolute; inset: 0; height: 100%; white-space: pre; tab-size: 4; font: 14px/1.5 ui-monospace, monospace; }
+.write textarea { background: transparent; color: transparent; caret-color: var(--text); resize: none; z-index: 1; }
+#paint { overflow: hidden; border-color: transparent; }
+#hint { min-height: 1.5em; font: 13px ui-monospace, monospace; opacity: .7; }
+.hn-keyword { color: #0061a0; } .hn-action { color: #007555; } .hn-text { color: #a84a00; } .hn-number { color: #9c3f76; } .hn-comment { color: #6b6b6b; }
+@media (prefers-color-scheme: dark) { .hn-keyword { color: #69b7ee; } .hn-action { color: #3cc99c; } .hn-text { color: #f0a060; } .hn-number { color: #e39ac5; } .hn-comment { color: #9a9a9a; } }
+pre { overflow: auto; white-space: pre-wrap; }
+#answer { display: flex; gap: 8px; margin-top: 8px; }
+#answer[hidden] { display: none; }
+#answer input { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+<h1>High Native playground</h1>
+<p>Change a program and run it. Everything happens in your browser. High Native is early and may change.</p>
+<main>
+  <section>
+    <div class="bar"><select id="example" aria-label="Example"></select><span id="tabs"></span><button id="restore">Restore example</button></div>
+    <div class="write"><pre id="paint" aria-hidden="true"></pre><textarea id="code" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Program"></textarea></div>
+    <div id="hint" role="status">Type a word such as if, then press space. Tab finishes a word.</div>
+  </section>
+  <section>
+    <div class="bar">
+      <button id="run" class="main">Run</button><button id="check">Check</button><button id="test">Test</button>
+      <button id="stop">Stop</button><button id="fresh">Forget saved values</button><span id="status" role="status"></span>
+    </div>
+    <pre id="output" aria-live="polite"></pre>
+    <form id="answer" hidden><input id="typed" autocomplete="off" aria-label="Your answer"><button>Send</button></form>
+  </section>
+</main>
+<script src="helper.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let examples, files, file, worker, shared, ready = false, running = false, fresh = false;
+
+let draw = () => {};
+let waiting = "";                                  // output is drawn in batches, so a busy program can't freeze the page
+function write(text) {
+  if (!waiting) setTimeout(() => {
+    $("output").append(waiting);
+    waiting = "";
+    $("output").scrollTop = $("output").scrollHeight;
+  }, 50);
+  waiting += text;
+}
+function buttons() {
+  for (const id of ["run", "check", "test", "fresh"]) $(id).disabled = !ready || running;
+  $("stop").disabled = !running;
+}
+
+function open(name) {
+  if (file) files[file] = $("code").value;
+  file = name;
+  $("code").value = files[name];
+  draw();
+  for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.textContent === name);
+}
+
+function choose(name) {
+  files = { ...examples[name] };
+  file = null;
+  $("tabs").replaceChildren(...Object.keys(files).map((f) => {
+    const b = document.createElement("button");
+    b.textContent = f;
+    b.onclick = () => open(f);
+    return b;
+  }));
+  open(name);
+}
+
+function start() {
+  ready = running = false;
+  $("answer").hidden = true;
+  buttons();
+  shared = new SharedArrayBuffer(8 + 65536);
+  worker = new Worker("worker.js");
+  worker.onmessage = ({ data }) => {
+    if (data.type === "loading") $("status").textContent = data.text;
+    if (data.type === "failed") $("status").textContent = "Could not load: " + data.text;
+    if (data.type === "ready") { ready = true; $("status").textContent = "Ready"; }
+    if (data.type === "out") write(data.text);
+    if (data.type === "done") { running = false; $("status").textContent = "Finished"; }
+    if (data.type === "ask") {
+      write(data.question);
+      $("typed").type = data.secret ? "password" : "text";
+      $("typed").value = "";
+      $("answer").hidden = false;
+      $("typed").focus();
+    }
+    buttons();
+  };
+  worker.postMessage({ type: "load", buffer: shared });
+}
+
+function go(mode) {
+  files[file] = $("code").value;
+  running = true;
+  buttons();
+  $("output").textContent = "";
+  $("status").textContent = "Running…";
+  // A test run uses the file being looked at; Run and Check use the example's main program.
+  worker.postMessage({ type: "run", files, mode, fresh, name: mode === "--test" ? file : $("example").value });
+  fresh = false;
+}
+
+$("answer").onsubmit = (event) => {
+  event.preventDefault();
+  const typed = new TextEncoder().encode($("typed").value).slice(0, 65536);
+  const flag = new Int32Array(shared, 0, 2);
+  new Uint8Array(shared, 8).set(typed);
+  flag[1] = typed.length;
+  write(($("typed").type === "password" ? "" : $("typed").value) + "\n");
+  $("answer").hidden = true;
+  Atomics.store(flag, 0, 1);
+  Atomics.notify(flag, 0);
+};
+$("run").onclick = () => go("");
+$("check").onclick = () => go("--check");
+$("test").onclick = () => go("--test");
+$("stop").onclick = () => { worker.terminate(); write("\nStopped.\n"); start(); };
+$("fresh").onclick = () => { fresh = true; write("Saved values will be forgotten on the next run.\n"); };
+$("restore").onclick = () => choose($("example").value);
+$("example").onchange = () => choose($("example").value);
+
+fetch("words.json").then((r) => r.json()).then((words) => { draw = HN.attach($("code"), $("paint"), $("hint"), words); });
+fetch("examples.json").then((r) => r.json()).then((found) => {
+  examples = found;
+  $("example").append(...Object.keys(examples).map((name) => new Option(name)));
+  choose($("example").value);
+  if (crossOriginIsolated) start();
+  else { $("status").textContent = "This server is missing the headers the playground needs."; buttons(); }
+});
+buttons();
+</script>
+</body>
+</html>

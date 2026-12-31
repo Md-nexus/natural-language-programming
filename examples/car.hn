@@ -1,0 +1,227 @@
+keep_for_visitor model = "One";
+keep_for_visitor wing = yes;
+keep_for_visitor rack = yes;
+keep_for_visitor trim = "Silver";
+keep_for_visitor paint = "Crimson";
+keep_for_visitor roof = "Onyx";
+keep_for_visitor rim = "Silver";
+keep_for_visitor spokes = 5;
+keep_for_visitor lights = no;
+
+style page { background_colour: "#07090d"; colour: "#eef1f6"; }
+style heading { font_size: "3.2rem"; letter_spacing: "-0.03em"; appear: "rise"; }
+style subheading { font_size: "1.8rem"; }
+style button { border_radius: "999px"; }
+style card { rounded: "yes"; space_inside: "1.5rem"; border: "1px solid #ffffff22"; }
+
+set paints = {"Crimson": "#a3112a", "Ocean": "#1c4fb8", "Glacier": "#dfe5ec", "Graphite": "#454b55", "Onyx": "#14161b", "Emerald": "#0f6b4a", "Sunburst": "#e8a317", "Violet": "#5b2a86", "Copper": "#a55a32", "Sky": "#3c9fd0"};
+set metals = {"Silver": "#c9ced6", "Gold": "#c8a24a", "Bronze": "#8c6239", "Black chrome": "#3a3f49", "Racing red": "#c4122f", "White": "#f2f2f2"};
+
+define add_details using (car, front, back, lamp_height, tail_height, mirror_height, wheel_height, size, body) {
+    set lamp = "#cfd6df";
+    set tail = "#8a0f18";
+    if (lights) { set lamp = "#fff6c9"; set tail = "#ff2a35"; }
+    add(box_shape(back + 0.06, y: tail_height, z: 0, width: 0.1, height: 0.09, depth: 2.3, colour: tail, glows: lights), to: car);
+    add(box_shape(front, y: -0.22, z: 0, width: 0.12, height: 0.3, depth: 1.3, colour: "#08090b"), to: car);
+    for_each side in [1, -1] {
+        add(box_shape(front - 0.28, y: lamp_height, z: 0.95 * side, width: 0.34, height: 0.11, depth: 0.55, colour: lamp, glows: lights), to: car);
+        add(curve_shape([[back - 0.08, -0.42, -0.24, 0.14], [back + 0.2, -0.45, -0.21, 0.17]], colour: "#9aa1ab", finish: "metal"), to: car);
+        add(box_shape(1.25, y: mirror_height - 0.14, z: 1.6 * side, width: 0.16, height: 0.2, depth: 0.55, colour: "#14161a"), to: car);
+        add(box_shape(1.2, y: mirror_height, z: 1.93 * side, width: 0.34, height: 0.24, depth: 0.36, colour: body), to: car);
+        for_each x in [-2.7, 2.7] {
+            add(wheel_shape(x, y: wheel_height, z: 1.74 * side, radius: size, width: 0.6, colour: metals[rim], spokes: spokes), to: car);
+        }
+    }
+}
+
+define build_one {
+    set body = paints[paint];
+    set arches = [[-2.7, -0.45, 1.08], [2.7, -0.45, 1.08]];
+    set car = [
+        curve_shape([[-4.35, -0.15, 0.7, 1.35, 1.15], [-4.1, -0.45, 0.92, 1.75, 1.45], [-3, -0.62, 1.05, 2, 1.55], [-1.6, -0.68, 0.86, 1.8, 1.5], [0.2, -0.68, 0.76, 1.76, 1.5], [1.6, -0.68, 0.76, 1.84, 1.45], [2.7, -0.62, 0.78, 2, 1.45], [3.7, -0.58, 0.45, 1.82, 1.3], [4.45, -0.42, 0.02, 1.25, 1]], colour: body, arches: arches),
+        curve_shape([[-2.8, 0.6, 0.95, 1.3, 1.1], [-1.7, 0.55, 1.6, 1.45, 0.95], [-0.6, 0.55, 1.82, 1.48, 0.98], [0.4, 0.55, 1.66, 1.48, 0.95], [1.85, 0.5, 0.78, 1.35, 1.15]], colour: "#101a26", finish: "glass"),
+        curve_shape([[-1.75, 1.52, 1.66, 0.9, 0.7], [-1.1, 1.66, 1.87, 1.02, 0.85], [-0.4, 1.7, 1.9, 1.02, 0.85], [0.3, 1.55, 1.74, 0.92, 0.72]], colour: paints[roof]),
+        curve_shape([[3.3, -0.72, -0.55, 1.75], [4.58, -0.64, -0.48, 1.3]], colour: "#16181d", finish: "matte"),
+        curve_shape([[-4.45, -0.55, -0.32, 1.35], [-3.6, -0.72, -0.52, 1.55]], colour: "#16181d", finish: "matte"),
+        box_shape(0, y: -0.64, z: 0, width: 3.3, height: 0.18, depth: 3.62, colour: "#16181d")
+    ];
+    if (wing) {
+        add(curve_shape([[-4.45, 1.2, 1.28, 1.7], [-3.85, 1.16, 1.24, 1.7]], colour: "#16181d"), to: car);
+        for_each side in [1, -1] { add(box_shape(-4, y: 1.02, z: 0.95 * side, width: 0.18, height: 0.3, depth: 0.12, colour: "#16181d"), to: car); }
+    }
+    add_details(car, front: 4.43, back: -4.38, lamp_height: 0.14, tail_height: 0.5, mirror_height: 0.98, wheel_height: -0.45, size: 0.95, body: body);
+    answer: car;
+}
+
+define build_terra {
+    set body = paints[paint];
+    set arches = [[-2.7, -0.42, 1.2], [2.7, -0.42, 1.2]];
+    set car = [
+        curve_shape([[-4.3, -0.2, 1.25, 1.6, 1.45], [-4, -0.55, 1.4, 1.85, 1.6], [-2.7, -0.65, 1.35, 2.02, 1.65], [-0.5, -0.7, 1.22, 1.85, 1.65], [1.5, -0.7, 1.18, 1.88, 1.6], [2.7, -0.65, 1.15, 2.02, 1.55], [3.8, -0.6, 0.9, 1.85, 1.45], [4.35, -0.4, 0.6, 1.5, 1.2]], colour: body, arches: arches),
+        curve_shape([[-4.05, 1.1, 2.0, 1.55, 1.3], [-3.3, 1.05, 2.4, 1.65, 1.3], [-0.5, 1, 2.48, 1.68, 1.32], [0.6, 1, 2.35, 1.65, 1.25], [1.9, 0.95, 1.2, 1.55, 1.35]], colour: "#101a26", finish: "glass"),
+        curve_shape([[-3.7, 2.2, 2.45, 1.3, 1.1], [-2.8, 2.35, 2.62, 1.38, 1.15], [-0.4, 2.4, 2.66, 1.4, 1.15], [0.5, 2.22, 2.46, 1.28, 1.05]], colour: paints[roof]),
+        curve_shape([[3.2, -0.76, -0.45, 1.8], [4.45, -0.66, -0.35, 1.45]], colour: "#1b1e24", finish: "matte"),
+        curve_shape([[-4.4, -0.55, -0.15, 1.55], [-3.5, -0.76, -0.45, 1.7]], colour: "#1b1e24", finish: "matte"),
+        box_shape(0, y: -0.64, z: 0, width: 3, height: 0.28, depth: 3.8, colour: "#1b1e24")
+    ];
+    if (rack) {
+        for_each side in [1, -1] { add(box_shape(-1.5, y: 2.76, z: 1.05 * side, width: 3.2, height: 0.08, depth: 0.1, colour: "#aab1bc"), to: car); }
+    }
+    add_details(car, front: 4.32, back: -4.34, lamp_height: 0.58, tail_height: 1.0, mirror_height: 1.38, wheel_height: -0.42, size: 1.05, body: body);
+    answer: car;
+}
+
+define build_gt {
+    set body = paints[paint];
+    set arches = [[-2.7, -0.45, 1.08], [2.7, -0.45, 1.08]];
+    set car = [
+        curve_shape([[-4.6, -0.2, 0.85, 1.4, 1.2], [-4.3, -0.5, 0.98, 1.72, 1.45], [-2.7, -0.62, 1.02, 1.97, 1.55], [-0.8, -0.68, 0.85, 1.78, 1.5], [1.4, -0.68, 0.82, 1.8, 1.48], [2.7, -0.62, 0.78, 1.97, 1.45], [3.8, -0.56, 0.5, 1.8, 1.3], [4.55, -0.4, 0.15, 1.3, 1.05]], colour: body, arches: arches),
+        curve_shape([[-3.5, 0.75, 1, 1.35, 1.15], [-2.2, 0.65, 1.68, 1.5, 1.05], [-0.8, 0.6, 1.9, 1.52, 1.08], [0.4, 0.6, 1.76, 1.52, 1.02], [1.9, 0.55, 0.86, 1.4, 1.2]], colour: "#101a26", finish: "glass"),
+        curve_shape([[-2.2, 1.6, 1.74, 1, 0.8], [-1.4, 1.74, 1.93, 1.1, 0.9], [-0.5, 1.78, 1.98, 1.1, 0.9], [0.3, 1.64, 1.82, 1, 0.8]], colour: paints[roof]),
+        curve_shape([[3.4, -0.72, -0.54, 1.75], [4.66, -0.62, -0.46, 1.35]], colour: "#16181d", finish: "matte"),
+        curve_shape([[-4.68, -0.55, -0.3, 1.35], [-3.6, -0.72, -0.52, 1.55]], colour: "#16181d", finish: "matte"),
+        box_shape(0, y: -0.64, z: 0, width: 3.3, height: 0.18, depth: 3.6, colour: metals[trim])
+    ];
+    add_details(car, front: 4.53, back: -4.62, lamp_height: 0.26, tail_height: 0.66, mirror_height: 1.02, wheel_height: -0.45, size: 0.95, body: body);
+    answer: car;
+}
+
+define build_chosen {
+    if (model is "Terra") { answer: build_terra(); }
+    if (model is "GT") { answer: build_gt(); }
+    answer: build_one();
+}
+
+define site_menu {
+    top_menu {
+        strong_text("VANTA");
+        link("Home", to: home, icon: "home");
+        link("Models", to: models, icon: "car");
+        link("Studio", to: studio, icon: "palette");
+        link("Dealers", to: dealers, icon: "pin");
+    }
+}
+
+define site_footer {
+    footer {
+        columns {
+            card { strong_text("VANTA"); show("Shaped by air. Finished by you."); }
+            card { strong_text("Explore"); link("Models", to: models); link("Studio", to: studio); link("Find a dealer", to: dealers); }
+            card { strong_text("Talk to us"); link("hello@vanta.example", to: "mailto:hello@vanta.example"); show("Mon to Sat, 9 to 6"); }
+        }
+        small_text("Vanta is a made-up car maker, built to show what High Native can do.");
+    }
+}
+
+page home {
+    set model_shapes = build_one();
+    site_menu();
+    show_3d(model_shapes, description: "A blueprint of the Vanta One coming together", on_scroll: yes, look: "blueprint", behind_page: yes);
+    section start {
+        heading("Vanta One");
+        show("Shaped by air. Finished by you. Scroll to watch it come together.");
+        link("Build your own", to: studio, icon: "car", as_button: yes);
+    }
+    section shell { subheading("The shell"); show("One flowing body, low and wide, drawn around the airflow."); }
+    section glass { subheading("The glasshouse"); show("A canopy that sweeps from the hood to the tail."); }
+    section stance { subheading("The stance"); show("Wide arches and wheels set at the corners."); }
+    section finish { subheading("The signature"); show("Slim lamps, a light bar and a rear wing."); link("Open the studio", to: studio, icon: "arrow", as_button: yes); }
+    heading("The range");
+    columns {
+        card { picture("car_one.jpg", description: "The Vanta One, a red coupe", to: models); subheading("One"); show("The low coupe."); button("Customise the One") { set outside model = "One"; go_to(studio); } }
+        card { picture("car_terra.jpg", description: "The Vanta Terra, a blue off-roader", to: models); subheading("Terra"); show("Room for the long way round."); button("Customise the Terra") { set outside model = "Terra"; go_to(studio); } }
+        card { picture("car_gt.jpg", description: "The Vanta GT, a silver grand tourer", to: models); subheading("GT"); show("Four hundred miles before lunch."); button("Customise the GT") { set outside model = "GT"; go_to(studio); } }
+    }
+    heading("Questions");
+    fold_out("Can I change the colour later?") { show("Yes. The studio remembers your last build, and you can change it any time."); }
+    fold_out("Where can I see one?") { show("Pick your city on the dealers page."); link("Find a dealer", to: dealers); }
+    heading("Stay in the loop");
+    form_area {
+        card {
+            set email = email_box("Your email");
+            button("Keep me posted") { show("Thanks! We will write to {email}."); }
+            small_text("This demo does not send or save anything.");
+        }
+    }
+    site_footer();
+}
+
+page models {
+    site_menu();
+    heading("Models");
+    card {
+        picture("car_one.jpg", description: "The Vanta One, a red coupe");
+        subheading("Vanta One");
+        table({"Seats": "2", "Power": "620 hp", "0 to 100": "3.1 s"});
+        button("Build the One") { set outside model = "One"; go_to(studio); }
+    }
+    card {
+        picture("car_terra.jpg", description: "The Vanta Terra, a blue off-roader");
+        subheading("Vanta Terra");
+        table({"Seats": "5", "Power": "450 hp", "0 to 100": "4.9 s"});
+        button("Build the Terra") { set outside model = "Terra"; go_to(studio); }
+    }
+    card {
+        picture("car_gt.jpg", description: "The Vanta GT, a silver grand tourer");
+        subheading("Vanta GT");
+        table({"Seats": "4", "Power": "540 hp", "0 to 100": "3.8 s"});
+        button("Build the GT") { set outside model = "GT"; go_to(studio); }
+    }
+    site_footer();
+}
+
+page studio {
+    site_menu();
+    heading("Studio: {model}");
+    sentence {
+        button("One") { set outside model = "One"; }
+        button("Terra") { set outside model = "Terra"; }
+        button("GT") { set outside model = "GT"; }
+    }
+    columns {
+        show_3d(build_chosen(), description: "Your Vanta. Drag to look around.");
+        card {
+            show("Paint: {paint}");
+            set picked = colour_grid(paints, chosen: paint);
+            if (not (picked is nothing)) { set outside paint = picked; }
+            show("Roof: {roof}");
+            set picked_roof = colour_grid(paints, chosen: roof);
+            if (not (picked_roof is nothing)) { set outside roof = picked_roof; }
+            show("Wheels: {rim}");
+            set picked_rim = colour_grid(metals, chosen: rim);
+            if (not (picked_rim is nothing)) { set outside rim = picked_rim; }
+            sentence {
+                button("5 spokes") { set outside spokes = 5; }
+                button("8 spokes") { set outside spokes = 8; }
+                button("12 spokes") { set outside spokes = 12; }
+            }
+            button("Headlights on or off") { set outside lights = not lights; }
+            if (model is "One") { button("Rear wing on or off") { set outside wing = not wing; } }
+            if (model is "Terra") { button("Roof rails on or off") { set outside rack = not rack; } }
+            if (model is "GT") {
+                show("Side strip: {trim}");
+                set picked_trim = colour_grid(metals, chosen: trim);
+                if (not (picked_trim is nothing)) { set outside trim = picked_trim; }
+            }
+        }
+    }
+    site_footer();
+}
+
+page dealers {
+    site_menu();
+    heading("Find a dealer");
+    card {
+        set places_by_city = {"Lagos": {"Victoria Island": "open 9 to 6", "Ikeja": "open 9 to 5"}, "Abuja": {"Wuse": "open 9 to 6"}, "Port Harcourt": {"GRA": "open 10 to 5"}};
+        set city = drop_down("Your city", from: ["Lagos", "Abuja", "Port Harcourt"]);
+        button("Show dealers") {
+            set places = places_by_city[city];
+            for_each area in places {
+                set hours = places[area];
+                show("{area}: {hours}");
+            }
+        }
+        small_text("Dealers shown are made up.");
+    }
+    site_footer();
+}

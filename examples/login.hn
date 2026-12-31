@@ -1,0 +1,36 @@
+keep password_for = {};    // username: protected password, remembered between runs
+
+define register {
+    set username = ask("Choose a username");
+
+    if (password_for[username] is nothing) {
+        set password = ask_secret("Choose a password");
+        set password_for[username] = protect(password);
+    } otherwise {
+        show("That username is taken.");
+    }
+}
+
+define login {
+    set tries = 0;
+
+    repeat {
+        set username = ask("Username?");
+        set password = ask_secret("Password?");
+
+        if (matches(password, against: password_for[username])) {
+            show("Welcome, {username}!");
+            stop;
+        }
+
+        add(1, to: tries);
+
+        if (tries is 3) {
+            show("Too many tries.");
+            stop;
+        }
+    }
+}
+
+register();
+login();

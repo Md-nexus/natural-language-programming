@@ -1,0 +1,23 @@
+keep name = nothing;
+keep ans = nothing;
+
+if (name is nothing) {
+    set name = ask("what's your name?", at_least: 1);
+    show("Hey, {name}!");
+} otherwise {
+    show("Hey again, {name}!");
+}
+
+if (ans is_not nothing) {
+    if (confirm("Did you finish up with {ans} yet?")) {
+        show("That's great!");
+        set ans = nothing;
+    } otherwise {
+        show("No worries, keep at it.");
+    }
+}
+
+if (ans is nothing) {
+    set ans = ask("So, what we up to today {name}?", at_least: 1);
+    show("Cool dude, well, have fun with {ans} {name}!");
+}

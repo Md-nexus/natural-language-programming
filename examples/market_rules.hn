@@ -1,0 +1,75 @@
+// Corner Market's rules and their tests. examples/market.hn uses them.
+// Test them:  ./hn examples/market_rules.hn --test
+
+// One line of a customer's basket.
+thing Line using (item, quantity, price) {
+    define cost { answer: this.price * this.quantity; }
+    define words {
+        set name = this.item;
+        set many = this.quantity;
+        set total = this.cost();
+        answer: "{many} x {name}  {total}";
+    }
+}
+
+// Ten or more of one thing gets a tenth off.
+thing BulkLine from Line {
+    define cost { answer: this.price * this.quantity * 0.9; }
+}
+
+define make_line using (item, quantity, price) {
+    if (quantity is_at_least 10) { answer: BulkLine(item, quantity: quantity, price: price); }
+    answer: Line(item, quantity: quantity, price: price);
+}
+
+define basket_total using (basket) {
+    set total = $0;
+    for_each line in basket { set total = total + line.cost(); }
+    answer: total;
+}
+
+// Takes goods off a shelf, or says why it cannot.
+define take_from_shelf using (stock, item, quantity) {
+    set have = stock[item]["amount"];
+    if (quantity is_more_than have) { fail("There are only {have} of {item}.", kind: "stock"); }
+    set stock[item]["amount"] = have - quantity;
+}
+
+define running_low using (stock, below = 5) {
+    set low = [];
+    for_each item in stock {
+        if (stock[item]["amount"] is_less_than below) { add(item, to: low); }
+    }
+    answer: low;
+}
+
+define takings using (records) {
+    set total = $0;
+    for_each record in records { set total = total + record["total"]; }
+    answer: total;
+}
+
+// Tests use their own shelves, so the real ones are never touched.
+define test_bulk_discount {
+    set line = make_line("Rice", quantity: 10, price: $12);
+    check_that(line.cost() is $108, message: "ten should get a tenth off");
+}
+
+define test_basket_total {
+    set basket = [make_line("Milk", quantity: 2, price: $3), make_line("Bread", quantity: 1, price: $2)];
+    check_that(basket_total(basket) is $8);
+}
+
+define test_cannot_oversell {
+    set stock = {"Milk": {"price": $3, "amount": 1}};
+    set refused = no;
+    try { take_from_shelf(stock, item: "Milk", quantity: 2); }
+    if_it_fails ("stock") { set refused = yes; }
+    check_that(refused);
+    check_that(stock["Milk"]["amount"] is 1);
+}
+
+define test_running_low {
+    set stock = {"A": {"price": $1, "amount": 2}, "B": {"price": $1, "amount": 9}};
+    check_that(running_low(stock) is ["A"]);
+}

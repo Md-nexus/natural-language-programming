@@ -1,0 +1,29 @@
+keep guests = [];
+
+page home {
+    heading("Mama's Kitchen");
+    show("Fresh food, made daily.");
+    picture("cafe.svg", description: "A cup of coffee");
+    link("See our drinks", to: drinks);
+    link("Sign the guest book", to: guest_book);
+
+    section guest_book {
+        show("Guest book");
+        set name = text_box("Your name");
+
+        button("Sign") {
+            add(name, to: guests);
+            show("Thank you, {name}!");
+        }
+
+        for_each guest in guests {
+            show("{position}. {guest}");
+        }
+    }
+}
+
+page drinks {
+    heading("Drinks");
+    show({ "Coffee": $3, "Tea": $2 });
+    link("Back", to: home);
+}
