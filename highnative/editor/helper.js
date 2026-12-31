@@ -57,6 +57,35 @@
     return { start, found: all.filter((w) => w.startsWith(start) && w !== start) };
   }
 
+  /* Grey text offered after the word being typed, or null. Tab takes it. */
+  function suggest(text, at, words) {
+    const word = /[A-Za-z_]\w*$/.exec(text.slice(0, at))?.[0];
+    if (!word || !/^[ \t\r]*(\n|$)/.test(text.slice(at))) return null;   // only at the end of a line
+    const lead = text.slice(0, at - word.length), code = blank(text.slice(0, at));
+    if (!code.endsWith(word) || lead.endsWith(".")) return null;        // text, comment or a field
+    if (/\b(set|keep|keep_for_visitor|define|thing|for_each|page|section|style|movement)\s+(outside\s+)?$/.test(lead)) return null;  // a new name
+    const open = [];
+    for (const found of blank(lead).matchAll(/[{}]/g)) {
+      if (found[0] === "}") open.pop();
+      else open.push(/(^|[{};\n])\s*(style|movement)\b[^{};\n]*$/.test(blank(lead).slice(0, found.index)));
+    }
+    if (open.includes(true)) return null;                               // style settings are not actions
+    const starts = /(^|[{};])\s*$/.test(blank(lead.slice(lead.lastIndexOf("\n") + 1)));
+    const rest = lead + text.slice(at);
+    const own = [...blank(rest).matchAll(/\b(?:set|keep|define|thing|for_each|page|section)\s+(?:outside\s+)?([A-Za-z_]\w*)/g)].map((m) => m[1]);
+    const shaped = starts ? Object.keys(words.shapes) : [];
+    const known = [...own, ...shaped, ...words.keywords, ...Object.keys(words.actions)];
+    const has = shaped.includes(word) || Object.hasOwn(words.actions, word);
+    const name = has ? word : own.includes(word) || words.keywords.includes(word) ? null : known.find((w) => w.startsWith(word));
+    if (!name) return null;
+    const typed = lead + name;
+    const made = !own.includes(name) && expand(typed, typed.length, "Tab", words);
+    const insert = made ? made.insert : name;
+    const cursor = made ? made.cursor - made.from : insert.length;
+    if (!insert.startsWith(word) || insert === word) return null;
+    return { at, from: at - word.length, insert, cursor: at - word.length + cursor, rest: insert.slice(word.length) };
+  }
+
   /* A condition that mixes "and" with "or": both readings, for the writer to pick. */
   function groups(text, at) {
     const code = blank(text);
@@ -98,7 +127,28 @@
 
   /* Puts all of it on a textarea that lies over a <pre>. hint shows the choices. */
   function attach(box, paint, hint, words) {
-    const draw = () => { paint.innerHTML = colour(box.value, words); paint.scrollTop = box.scrollTop; paint.scrollLeft = box.scrollLeft; };
+    let ghost = null;
+    const show = () => {                                         // the program, with any grey text in it
+      paint.innerHTML = colour(box.value, words);
+      if (ghost) {
+        const walk = document.createTreeWalker(paint, NodeFilter.SHOW_TEXT);
+        let left = ghost.at, node = walk.nextNode();
+        while (left > node.length) { left -= node.length; node = walk.nextNode(); }
+        const grey = document.createElement("span");
+        grey.className = "hn-ghost";
+        grey.style.cssText = "color: inherit; opacity: .45";
+        // Lines added in the middle of a program would move what is under the pointer, so keep to one.
+        grey.textContent = box.value.slice(ghost.at).trim() ? ghost.rest.replace(/\n\s*/g, " ") : ghost.rest;
+        node.parentNode.insertBefore(grey, node.splitText(left));
+      }
+      paint.scrollTop = box.scrollTop; paint.scrollLeft = box.scrollLeft;
+    };
+    const draw = () => { ghost = null; show(); };
+    const offer = () => { ghost = box.selectionStart === box.selectionEnd ? suggest(box.value, box.selectionStart, words) : null; show(); };
+    document.addEventListener("selectionchange", () => {         // the caret moved away
+      if (ghost && (box.selectionStart !== ghost.at || box.selectionEnd !== ghost.at)) draw();
+    });
+    box.addEventListener("blur", draw);
     const put = (from, to, insert) => {                          // execCommand keeps Ctrl+Z working
       box.setSelectionRange(from, to);
       if (!document.execCommand("insertText", false, insert)) box.setRangeText(insert, from, to, "end");
@@ -106,7 +156,7 @@
     };
     box.addEventListener("input", () => {
       hint.textContent = "";
-      draw();
+      offer();
       const mixed = groups(box.value, box.selectionStart);
       if (!mixed) return;
       hint.append('"and" is mixed with "or". Which do you mean? ');
@@ -119,12 +169,22 @@
         hint.append(button, " ");
       }
     });
-    box.addEventListener("scroll", draw);
+    box.addEventListener("scroll", show);
     let opened = -1;                                             // just after a shape's own "("
     box.addEventListener("keydown", (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || box.selectionStart !== box.selectionEnd) return;
+      if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || box.selectionStart !== box.selectionEnd) return;
       const at = box.selectionStart, text = box.value, key = event.key;
       if (key === "Tab" && event.shiftKey) return;               // leaves the box, for keyboard users
+      if (key === "Escape" && ghost) { event.preventDefault(); draw(); return; }
+      if (key === "Tab" && ghost && ghost.at === at) {
+        event.preventDefault();
+        const taken = ghost;
+        put(taken.from, at, taken.insert);
+        box.setSelectionRange(taken.cursor, taken.cursor);
+        opened = box.value[taken.cursor - 1] === "(" ? taken.cursor : -1;
+        draw();
+        return;
+      }
       if (key === "(" && at === opened) { event.preventDefault(); opened = -1; return; }   // typed out of habit
       if (key === ")" && text[at] === ")") {                     // step over a ")" that is already there
         const line = blank(text).split("\n")[text.slice(0, at).split("\n").length - 1];
@@ -163,7 +223,7 @@
     return draw;
   }
 
-  const made = { colour, expand, finish, groups, attach };
+  const made = { colour, expand, finish, suggest, groups, attach };
   if (typeof module !== "undefined") module.exports = made;
   else root.HN = made;
 })(this);

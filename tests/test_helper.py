@@ -59,6 +59,18 @@ class Shapes(unittest.TestCase):
         self.assertIn("only the first time", kept)
 
 
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_grey_text(self):
+        script = """const hn = require(process.argv[1]); const words = JSON.parse(require("fs").readFileSync(0));
+        const offer = (text) => hn.suggest(text, text.length, words)?.insert ?? null;
+        console.log(JSON.stringify([offer("pa"), offer("set total = 1;\\nshow(to"), offer("// pa"), offer('"pa'),
+          offer("set co"), offer("style a {\\n    pa"), hn.suggest("pa x", 2, words)]));"""
+        done = subprocess.run(["node", "-e", script, str(ROOT / "highnative" / "editor" / "helper.js")],
+                              input=json.dumps(helper.words()), capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout), ["page  {\n    \n}", "total", None, None, None, None, None])
+
+
 class Shell(unittest.TestCase):
     def shell(self, typed):
         with tempfile.TemporaryDirectory() as folder:
