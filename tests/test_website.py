@@ -8,6 +8,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from urllib.parse import unquote
+from highnative import __version__  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 NEEDS = importlib.util.find_spec("markdown") is not None
@@ -53,7 +54,7 @@ class Website(unittest.TestCase):
         self.assertFalse((self.out / "playground" / "_headers").exists())
 
     def test_the_installers_name_the_download(self):
-        wheel = next((self.out / "downloads").glob("*.whl"))
+        wheel = self.out / "downloads" / f"highnative-{__version__}-py3-none-any.whl"
         total = hashlib.sha256(wheel.read_bytes()).hexdigest()
         for script in ("install.sh", "install.ps1"):
             text = (self.out / script).read_text(encoding="utf-8")
