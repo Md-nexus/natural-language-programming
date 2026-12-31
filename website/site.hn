@@ -90,7 +90,7 @@ page home {
         }
         section download_way {
             subheading("Download");
-            show("For Linux, Windows and macOS. 64-bit Linux needs nothing else first.");
+            show("For Linux, Windows and macOS. Nothing else to install first.");
             link("Install High Native __VERSION__", to: download);
         }
         section docs_way {
@@ -115,7 +115,6 @@ page download {
     top_of_page();
     main_area {
         heading("Download High Native __VERSION__");
-        sentence { show("64-bit Linux needs nothing else: High Native brings its own Python. Windows, macOS and other Linux computers need "); link("Python 3.10 or newer", to: "https://www.python.org/downloads/"); show(" first. Nothing needs administrator rights."); }
         small_heading("Linux and macOS");
         code_block("curl -fsSL __ADDRESS__/install.sh | sh");
         small_heading("Windows (PowerShell)");

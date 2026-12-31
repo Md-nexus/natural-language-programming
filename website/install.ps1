@@ -9,20 +9,6 @@ function Install-HighNative {
     $expected = "__SHA256__"
     $home_folder = if ($env:HN_HOME) { $env:HN_HOME } else { Join-Path $env:LOCALAPPDATA "HighNative" }
 
-    # "py" is the launcher from python.org. A bare "python" may only be the Store's placeholder.
-    $python = $null
-    foreach ($name in "py", "python", "python3") {
-        if (Get-Command $name -ErrorAction SilentlyContinue) {
-            try {
-                & $name -c "import sys; sys.exit(sys.version_info < (3, 10))" 2>$null
-                if ($LASTEXITCODE -eq 0) { $python = $name; break }
-            } catch { }
-        }
-    }
-    if (-not $python) {
-        throw "High Native needs Python 3.10 or newer. Get it from https://www.python.org/downloads/ and run this again."
-    }
-
     $work = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
     New-Item -ItemType Directory -Path $work | Out-Null
     try {
@@ -36,14 +22,27 @@ function Install-HighNative {
             throw "The download is damaged or has been changed, so nothing was installed."
         }
 
-        Write-Host "Installing into $home_folder..."
+        # A private copy of Python, fetched with uv (https://docs.astral.sh/uv/) into the same folder.
+        Write-Host "Setting up a private copy of Python in $home_folder..."
+        New-Item -ItemType Directory -Force -Path $home_folder | Out-Null
+        $uv_folder = Join-Path $home_folder "uv"
+        $env:UV_UNMANAGED_INSTALL = $uv_folder
+        # Its own PowerShell, because uv's installer refuses the default execution policy.
+        powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/0.14.0/install.ps1 | iex" | Out-Null
+        $uv = Join-Path $uv_folder "uv.exe"
+        if (-not (Test-Path $uv)) { throw "Could not set up Python. Check your internet connection and run this again." }
+        $env:UV_PYTHON_INSTALL_DIR = Join-Path $home_folder "python"
+        $env:UV_CACHE_DIR = Join-Path $work "cache"
+        $env:UV_LINK_MODE = "copy"
+        $env:UV_NO_CONFIG = "1"
         $venv = Join-Path $home_folder "venv"
-        & $python -m venv --clear $venv
-        if ($LASTEXITCODE -ne 0) { throw "Python could not make its own folder in $venv." }
-        & (Join-Path $venv "Scripts\python.exe") -m pip install --quiet $file
+        & $uv venv --quiet --clear --managed-python --python 3.12 $venv
+        if ($LASTEXITCODE -ne 0) { throw "Python could not be set up in $venv." }
+        & $uv pip install --quiet --python (Join-Path $venv "Scripts\python.exe") $file
         if ($LASTEXITCODE -ne 0) { throw "The installation did not finish. See the message above." }
     } finally {
         Remove-Item -Recurse -Force $work
+        Remove-Item -ErrorAction SilentlyContinue Env:UV_UNMANAGED_INSTALL, Env:UV_PYTHON_INSTALL_DIR, Env:UV_CACHE_DIR, Env:UV_LINK_MODE, Env:UV_NO_CONFIG
     }
 
     # A folder holding only hn, so adding it to PATH does not also add another Python.

@@ -93,7 +93,7 @@ Both colour the code. Tab finishes a word, and a word such as `if` shows its who
 
 ### Installing it
 
-The [website](https://highnative.pages.dev) has one-line installers that add an `hn` command. On 64-bit Linux it brings its own Python, so nothing else is needed. To build and read it on your computer (needs `pip install markdown`):
+The [website](https://highnative.pages.dev) has one-line installers that add an `hn` command. They bring their own Python, so nothing else is needed. To build and read it on your computer (needs `pip install markdown`):
 
 ```sh
 python3 website/make_site.py

@@ -11,24 +11,25 @@ main() {
     # The build with Python inside, for 64-bit Linux. Empty if this release has none.
     bundle="highnative-$version-linux-x86_64.tar.gz"
     bundle_sum="__LINUX_SHA256__"
+    uv_installer="https://astral.sh/uv/0.14.0/install.sh"
     home="${HN_HOME:-$HOME/.local/lib/high-native}"
     bin="${HN_BIN:-$HOME/.local/bin}"
 
     work="$(mktemp -d)"
     trap 'rm -rf "$work"' EXIT
 
-    # getconf names the C library only on glibc, so Alpine and macOS take the Python route.
+    # getconf names the C library only on glibc, so Alpine and macOS take the other route.
     if [ -n "$bundle_sum" ] && [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] &&
         getconf GNU_LIBC_VERSION >/dev/null 2>&1; then
         fetch "$bundle" "$bundle_sum"
         echo "Installing into $home..."
         tar -xzf "$work/$bundle" -C "$work"
         make_home
-        rm -rf "$home/app" "$home/venv"
+        rm -rf "$home/app" "$home/venv" "$home/python" "$home/uv"
         mv "$work/hn" "$home/app"
         program="$home/app/hn"
     else
-        with_python
+        with_own_python
     fi
 
     mkdir -p "$bin"
@@ -86,29 +87,22 @@ make_home() {
     chmod 700 "$home"
 }
 
-with_python() {
-    python=""
-    for name in python3 python; do
-        if command -v "$name" >/dev/null 2>&1 && "$name" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
-            python="$name"
-            break
-        fi
-    done
-    if [ -z "$python" ] && ! command -v uv >/dev/null 2>&1; then
-        fail "High Native needs Python 3.10 or newer here. Get it from https://www.python.org/downloads/ and run this again."
-    fi
+# For computers without a ready-made build: fetches a private copy of Python into $home, using uv
+# (https://docs.astral.sh/uv/). Nothing is installed for the rest of the computer.
+with_own_python() {
     fetch "$wheel" "__SHA256__"
-    echo "Installing into $home..."
+    echo "Setting up a private copy of Python in $home..."
     make_home
     rm -rf "$home/app"
-    if command -v uv >/dev/null 2>&1; then
-        uv venv --quiet --clear --python ">=3.10" "$home/venv"
-        uv pip install --quiet --python "$home/venv/bin/python" "$work/$wheel"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$uv_installer" -o "$work/uv.sh"
     else
-        "$python" -m venv --clear "$home/venv" >/dev/null 2>&1 ||
-            fail "Python cannot make its own folder here. On Ubuntu or Debian run: sudo apt install python3-venv"
-        "$home/venv/bin/python" -m pip install --quiet "$work/$wheel"
+        wget -q "$uv_installer" -O "$work/uv.sh"
     fi
+    env UV_UNMANAGED_INSTALL="$home/uv" sh "$work/uv.sh" >/dev/null 2>&1 || fail "Could not set up Python. Check your internet connection and run this again."
+    export UV_PYTHON_INSTALL_DIR="$home/python" UV_CACHE_DIR="$work/cache" UV_LINK_MODE=copy UV_NO_CONFIG=1
+    "$home/uv/uv" venv --quiet --clear --managed-python --python 3.12 "$home/venv"
+    "$home/uv/uv" pip install --quiet --python "$home/venv/bin/python" "$work/$wheel"
     program="$home/venv/bin/hn"
 }
 
