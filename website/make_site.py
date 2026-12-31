@@ -39,8 +39,8 @@ KEYWORDS = set("set keep keep_for_visitor if or_if otherwise repeat times stop s
                "answer for_each in position outside was get from contains is is_not is_more_than is_less_than "
                "is_at_least is_at_most and or not yes no nothing thing give afterwards page section style "
                "movement while today".split())
-ON_LIGHT = {"key": "#0064a3", "action": "#a34600", "name": "#96406f", "comment": "#5f6b73"}
-ON_DARK = {"key": "#7cc8f5", "action": "#ffd343", "name": "#f2a9d0", "comment": "#a9bccb"}
+ON_LIGHT = {"key": "#005a94", "action": "#a84a00", "name": "#9c3f73", "comment": "#5f6368"}
+ON_DARK = {"key": "#63c1f2", "action": "#ff9d47", "name": "#f095c2", "comment": "#a5a5a5"}
 TOKEN = re.compile(r'(?P<comment>//[^\n]*)|(?P<text>"(?:\\.|[^"\\\n])*")|(?P<word>[^\W\d]\w*)(?P<call>(?=\())?')
 
 
@@ -89,10 +89,10 @@ def publish_site(out, values):
         page = name.lower()
         targets[page] = f"docs/{page}.html"
         fragments[f"doc_{page}.html"] = convert((ROOT / "docs" / f"{name}.md").read_text(encoding="utf-8"))
-        program += (f'\npage {page} {{\n    page_title("{title} | High Native");\n    page_icon("logo.png");\n    top_of_page();\n'
+        program += (f'\npage {page} {{\n    page_title("{title} | High Native");\n    page_icon("mark.png");\n    top_of_page();\n'
                     f'    main_area {{ use_file("doc_{page}.html"); }}\n    bottom_of_page();\n}}\n')
         listed.append(f'        card {{ link("{title}", to: {page}); show("{about}"); }}\n')
-    program += ('\npage docs {\n    page_title("Documentation | High Native");\n    page_icon("logo.png");\n    top_of_page();\n'
+    program += ('\npage docs {\n    page_title("Documentation | High Native");\n    page_icon("mark.png");\n    top_of_page();\n'
                 '    main_area {\n        heading("Documentation");\n' + "".join(listed) + '    }\n    bottom_of_page();\n}\n')
     for word, value in values.items():
         program = program.replace(f"__{word}__", value)
@@ -101,7 +101,8 @@ def publish_site(out, values):
         source, made = Path(scratch) / "source", Path(scratch) / "made"
         source.mkdir()
         (source / "site.hn").write_text(program, encoding="utf-8")
-        shutil.copy(ROOT / "assets" / "icons" / "highNativeLeafEmblem.png", source / "logo.png")
+        shutil.copy(ROOT / "assets" / "icons" / "leaf_background.png", source / "leaf.png")
+        shutil.copy(ROOT / "assets" / "icons" / "mark.png", source / "mark.png")
         for name, text in fragments.items():
             (source / name).write_text(text, encoding="utf-8")
         worked, told = publish(source / "site.hn", made)

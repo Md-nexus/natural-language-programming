@@ -3,39 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="mark.png">
 <title>High Native playground</title>
 <style>
-:root { color-scheme: light dark; --page: #fbfaf7; --text: #1d1d1f; --box: #fff; --line: #d9d6ce; --accent: #00664b; }
-@media (prefers-color-scheme: dark) { :root { --page: #15171a; --text: #ececec; --box: #1d2024; --line: #363a40; --accent: #3cc99c; } }
+/* The website's look: the logo's colours, with the leaf behind the page. */
+:root { color-scheme: light; --text: #111; --line: #ddd; --accent: #00754f; }
 * { box-sizing: border-box; }
-body { margin: 0; padding: 16px; background: var(--page); color: var(--text); font-family: system-ui, sans-serif; }
-h1 { font-size: 1.25rem; margin: 0 0 4px; }
-p { margin: 0 0 12px; }
-main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+body { margin: 0; background: #fff url(leaf.png) center / auto 88vh no-repeat fixed; color: var(--text); font-family: 'Figtree', 'Segoe UI', system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #fffffff2; border-bottom: 5px solid; border-image: linear-gradient(90deg, #111 0 25%, #c96c9f 25% 50%, #006ca8 50% 75%, #d35f04 75%) 1; }
+header img { width: 64px; }
+h1 { font-size: 1.4rem; margin: 0; letter-spacing: -0.02em; }
+h1 a { color: inherit; text-decoration: none; }
+.lead { margin: 16px 16px 0; padding: 8px 14px; background: #fffffff0; border-radius: 10px; }
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px; }
 @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
-section { min-width: 0; }
+section { min-width: 0; padding: 12px; background: #ffffffc7; border: 1px solid var(--line); border-radius: 16px; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; min-height: 36px; align-items: center; }
-button, select, input { font: inherit; color: var(--text); background: var(--box); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; }
-button.main { border-color: var(--accent); font-weight: bold; }
-button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-button:disabled { opacity: .5; }
-textarea, pre { width: 100%; height: 60vh; margin: 0; padding: 12px; background: var(--box); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: 14px/1.5 ui-monospace, monospace; }
-.write { position: relative; height: 60vh; background: var(--box); border-radius: 8px; }
+button, select, input { font: inherit; color: var(--text); background: #fff; border: 2px solid var(--text); border-radius: 30px; padding: 4px 14px; }
+button { cursor: pointer; font-weight: bold; }
+button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
+button[aria-pressed="true"] { background: var(--text); color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+textarea, pre { width: 100%; height: 60vh; margin: 0; padding: 12px; background: #fffffff2; color: var(--text); border: 1px solid var(--line); border-radius: 10px; font: 14px/1.5 ui-monospace, monospace; }
+.write { position: relative; height: 60vh; background: #fffffff2; border-radius: 10px; }
 .write textarea, #paint { position: absolute; inset: 0; height: 100%; white-space: pre; tab-size: 4; font: 14px/1.5 ui-monospace, monospace; }
 .write textarea { background: transparent; color: transparent; caret-color: var(--text); resize: none; z-index: 1; }
-#paint { overflow: hidden; border-color: transparent; }
-#hint { min-height: 1.5em; font: 13px ui-monospace, monospace; opacity: .7; }
-.hn-keyword { color: #0061a0; } .hn-action { color: #007555; } .hn-text { color: #a84a00; } .hn-number { color: #9c3f76; } .hn-comment { color: #6b6b6b; }
-@media (prefers-color-scheme: dark) { .hn-keyword { color: #69b7ee; } .hn-action { color: #3cc99c; } .hn-text { color: #f0a060; } .hn-number { color: #e39ac5; } .hn-comment { color: #9a9a9a; } }
+#paint { overflow: hidden; background: transparent; border-color: transparent; }
+#hint { min-height: 1.5em; font: 13px ui-monospace, monospace; color: #444; }
+.hn-keyword { color: #005a94; } .hn-action { color: #a84a00; } .hn-text { color: #9c3f73; } .hn-number { color: #00754f; } .hn-comment { color: #5f6368; }
 pre { overflow: auto; white-space: pre-wrap; }
+#output { background: #111; color: #f5f5f5; border-color: #111; }
 #answer { display: flex; gap: 8px; margin-top: 8px; }
 #answer[hidden] { display: none; }
 #answer input { flex: 1; min-width: 0; }
 </style>
 </head>
 <body>
-<h1>High Native playground</h1>
-<p>Change a program and run it. Everything happens in your browser. High Native is early and may change.</p>
+<header><img src="mark.png" alt=""><h1>High Native playground</h1></header>
+<p class="lead">Change a program and run it. Everything happens in your browser. High Native is early and may change.</p>
 <main>
   <section>
     <div class="bar"><select id="example" aria-label="Example"></select><span id="tabs"></span><button id="restore">Restore example</button></div>

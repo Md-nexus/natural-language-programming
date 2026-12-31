@@ -1,43 +1,50 @@
 // The High Native website, written in High Native.
 // website/make_site.py fills in the __WORDS__ and publishes it as plain files.
 
-style page { background_colour: "#ffffff"; colour: "#222b33"; max_width: "none"; space_around: "0"; space_inside: "0"; font: "'Source Sans 3', 'Segoe UI', system-ui, sans-serif"; line_height: "1.6"; }
-style link { colour: "#1d5c8f"; }
+// Colours from the logo: leaf green, black, pink, blue and orange, with the leaf behind every page.
+style page { background_colour: "#ffffff"; background_image: "url(leaf.png)"; background_repeat: "no-repeat"; background_position: "center"; background_size: "auto 88vh"; background_attachment: "fixed"; colour: "#111111"; max_width: "none"; space_around: "0"; space_inside: "0"; font: "'Figtree', 'Segoe UI', system-ui, sans-serif"; line_height: "1.6"; }
+style link { colour: "#005a94"; }
 
-// The blue band at the top: the name, then the menu of buttons.
-style header { background: "#1e415e"; colour: "#ffffff"; space_inside: "14px max(16px, calc((100% - 1000px) / 2))"; border_bottom: "4px solid #ffd343"; display: "flex"; flex_wrap: "wrap"; align_items: "center"; column_gap: "12px"; }
-style brand { width: "56px"; height: "56px"; object_fit: "contain"; }
-style brand_name { colour: "#ffffff"; font_size: "1.9rem"; bold: "yes"; text_decoration: "none"; }
-style top_menu { width: "100%"; position: "static"; border: "0"; box_shadow: "none"; background: "transparent"; backdrop_filter: "none"; space_inside: "10px 0 0"; gap: "8px"; }
-style top_menu on_phones { background: "#ffffff"; space_inside: "8px"; rounded: 8; justify_content: "flex-end"; width: "auto"; margin_left: "auto"; }
-// On phones the words come before the sample program.
-style about on_phones { order: "-1"; }
-style link in top_menu { background: "#2f6591"; colour: "#ffffff"; border: "1px solid #5b8db8"; border_bottom: "3px solid #142e44"; rounded: 6; space_inside: "7px 18px"; bold: "yes"; }
-style link in top_menu pointed_at { background: "#ffd343"; colour: "#1e415e"; }
+// The top: the mark and name, the menu, and a stripe in the four slash colours.
+style header { background: "#fffffff2"; space_inside: "10px max(16px, calc((100% - 960px) / 2))"; border_bottom: "5px solid #111111"; border_image: "linear-gradient(90deg, #111111 0 25%, #c96c9f 25% 50%, #006ca8 50% 75%, #d35f04 75%) 1"; display: "flex"; flex_wrap: "wrap"; align_items: "center"; column_gap: "10px"; }
+style brand { width: "64px"; height: "auto"; rounded: 0; }
+style brand_name { colour: "#111111"; font_size: "1.6rem"; bold: "yes"; text_decoration: "none"; letter_spacing: "-0.02em"; }
+style top_menu { position: "static"; border: "0"; box_shadow: "none"; background: "transparent"; backdrop_filter: "none"; space_inside: "0"; margin_left: "auto"; gap: "4px"; }
+style link in top_menu { colour: "#111111"; rounded: 20; space_inside: "6px 14px"; bold: "yes"; }
+style link in top_menu pointed_at { background: "#111111"; colour: "#ffffff"; }
 
-// The second band: a program on the left, what High Native is on the right.
-style hero { background: "#2b5b84"; colour: "#ffffff"; space_inside: "28px max(16px, calc((100% - 1000px) / 2))"; }
-style heading in hero { size: "24 to 34"; line_height: "1.2"; space_around: "0 0 12px"; }
-style code_block in hero { background: "#132c41"; colour: "#f4f7fa"; rounded: 8; space_inside: "16px"; space_around: "0"; font_size: "0.82rem"; }
-style link in hero { colour: "#ffd343"; }
-style actions { display: "flex"; flex_wrap: "wrap"; gap: "10px"; }
-style link in actions { text_decoration: "none"; background: "#ffd343"; colour: "#1e2f3d"; rounded: 6; space_inside: "9px 20px"; bold: "yes"; }
+// The opening: words in the middle, then a sample program.
+style hero { text_align: "center"; max_width: "760px"; space_around: "0 auto"; space_inside: "56px 16px 24px"; }
+style heading in hero { size: "32 to 54"; line_height: "1.1"; letter_spacing: "-0.03em"; space_around: "0 0 16px"; }
+style actions { display: "flex"; flex_wrap: "wrap"; justify_content: "center"; gap: "12px"; space_around: "20px 0"; }
+style link in actions { text_decoration: "none"; background: "#00754f"; colour: "#ffffff"; border: "2px solid #00754f"; rounded: 30; space_inside: "10px 24px"; bold: "yes"; }
+style second in actions { background: "#ffffff"; colour: "#111111"; border: "2px solid #111111"; }
+style sample { text_align: "left"; space_around: "32px 0 0"; }
+style code_block in sample { background: "#111111"; colour: "#f5f5f5"; rounded: 16; space_inside: "20px"; space_around: "0"; font_size: "0.85rem"; box_shadow: "0 18px 40px #0003"; }
 
-style main_area { display: "block"; max_width: "1000px"; space_around: "0 auto"; space_inside: "16px"; }
-style subheading { colour: "#1e415e"; }
-style card { background: "#f2f4f6"; border_top: "4px solid #2b5b84"; rounded: 4; }
-style subheading in card { font_size: "1.25rem"; space_around: "0 0 8px"; }
-style code_block { background: "#f2f4f6"; rounded: 6; white_space: "pre-wrap"; overflow_wrap: "anywhere"; }
+// Four ways in, one for each slash of the logo.
+style ways { display: "grid"; grid_template_columns: "repeat(auto-fit, minmax(210px, 1fr))"; gap: "16px"; max_width: "960px"; space_around: "24px auto 0"; space_inside: "0 16px"; }
+style start_way { background: "#ffffffeb"; border_left: "8px solid #111111"; rounded: 14; space_inside: "18px 20px"; }
+style download_way { background: "#ffffffeb"; border_left: "8px solid #c96c9f"; rounded: 14; space_inside: "18px 20px"; }
+style docs_way { background: "#ffffffeb"; border_left: "8px solid #006ca8"; rounded: 14; space_inside: "18px 20px"; }
+style news_way { background: "#ffffffeb"; border_left: "8px solid #d35f04"; rounded: 14; space_inside: "18px 20px"; }
+style subheading in ways { font_size: "1.25rem"; space_around: "0 0 6px"; }
+style link in ways { display: "block"; bold: "yes"; }
+
+// The reading pages sit on a white sheet so the leaf never hides the words.
+style main_area { display: "block"; max_width: "900px"; space_around: "24px auto 0"; space_inside: "20px clamp(16px, 4vw, 40px)"; background: "#ffffffb8"; rounded: 16; }
+style card { background: "#ffffff"; border: "1px solid #dddddd"; border_left: "6px solid #00754f"; rounded: 10; }
+style code_block { background: "#f4f4f4"; rounded: 8; white_space: "pre-wrap"; overflow_wrap: "anywhere"; }
 style table { display: "block"; overflow_x: "auto"; }
-style cell { border: "1px solid #d5dbe1"; }
-style table_heading { border: "1px solid #d5dbe1"; }
+style cell { border: "1px solid #dddddd"; }
+style table_heading { border: "1px solid #dddddd"; }
 
-style footer { background: "#1e415e"; colour: "#dbe7f1"; space_around: "40px 0 0"; space_inside: "20px max(16px, calc((100% - 1000px) / 2))"; }
-style link in footer { colour: "#ffd343"; }
+style footer { background: "#111111"; colour: "#eeeeee"; space_around: "48px 0 0"; space_inside: "24px max(16px, calc((100% - 960px) / 2))"; text_align: "center"; }
+style link in footer { colour: "#5fd3a8"; }
 
 define top_of_page {
     header {
-        picture("logo.png", description: "High Native home", to: home, style_name: "brand");
+        picture("mark.png", description: "High Native home", to: home, style_name: "brand");
         link("High Native", to: home, style_name: "brand_name");
         top_menu {
             link("Home", to: home);
@@ -61,48 +68,42 @@ define bottom_of_page {
 page home {
     page_title("High Native: a language you can read before you learn it");
     page_description("High Native is a programming language for people who have never written code.");
-    page_icon("logo.png");
+    page_icon("mark.png");
     top_of_page();
     section hero {
-        columns {
-            section sample { use_file("sample.html"); }
-            section about {
-                heading("A programming language you can read before you learn it.");
-                show("High Native is for people who have ideas for software but have never written code. It reads close to how we speak, and keeps the structure of real code.");
-                section actions {
-                    link("Download __VERSION__", to: download);
-                    link("Try it in your browser", to: "__ADDRESS__/playground/index.html");
-                }
-                show("This website is written in High Native.");
-                link("Read the program behind this page", to: "__ADDRESS__/site.hn");
-            }
+        heading("A programming language you can read before you learn it.");
+        show("High Native is for people who have ideas for software but have never written code. It reads close to how we speak, and keeps the structure of real code.");
+        section actions {
+            link("Download __VERSION__", to: download);
+            link("Try it in your browser", to: "__ADDRESS__/playground/index.html", style_name: "second");
         }
+        show("This website is written in High Native.");
+        link("Read the program behind this page", to: "__ADDRESS__/site.hn");
+        section sample { use_file("sample.html"); }
     }
-    main_area {
-        columns {
-            card {
-                subheading("Get started");
-                show("From nothing to your own programs.");
-                link("Learn High Native", to: learn);
-                link("Run one in your browser", to: "__ADDRESS__/playground/index.html");
-            }
-            card {
-                subheading("Download");
-                show("For Linux, Windows and macOS. Needs Python 3.10 or newer.");
-                link("Install High Native __VERSION__", to: download);
-            }
-            card {
-                subheading("Docs");
-                show("Every action, with step by step lessons.");
-                link("Action reference", to: reference);
-                link("Build a shop till", to: build_a_market);
-                link("All documents", to: docs);
-            }
-            card {
-                subheading("What's new");
-                show("Changes in each version, and older downloads.");
-                link("Read the versions", to: versions);
-            }
+    section ways {
+        section start_way {
+            subheading("Get started");
+            show("From nothing to your own programs.");
+            link("Learn High Native", to: learn);
+            link("Run one in your browser", to: "__ADDRESS__/playground/index.html");
+        }
+        section download_way {
+            subheading("Download");
+            show("For Linux, Windows and macOS. Needs Python 3.10 or newer.");
+            link("Install High Native __VERSION__", to: download);
+        }
+        section docs_way {
+            subheading("Docs");
+            show("Every action, with step by step lessons.");
+            link("Action reference", to: reference);
+            link("Build a shop till", to: build_a_market);
+            link("All documents", to: docs);
+        }
+        section news_way {
+            subheading("What's new");
+            show("Changes in each version, and older downloads.");
+            link("Read the versions", to: versions);
         }
     }
     bottom_of_page();
@@ -110,7 +111,7 @@ page home {
 
 page download {
     page_title("Download | High Native");
-    page_icon("logo.png");
+    page_icon("mark.png");
     top_of_page();
     main_area {
         heading("Download High Native __VERSION__");
@@ -132,7 +133,7 @@ page download {
 
 page versions {
     page_title("Versions | High Native");
-    page_icon("logo.png");
+    page_icon("mark.png");
     top_of_page();
     main_area { use_file("versions.html"); }
     bottom_of_page();

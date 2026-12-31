@@ -17,6 +17,8 @@ def build(out=HERE / "dist"):
     for name in ("index.html", "worker.js", "vercel.json", "_headers"):
         shutil.copy(HERE / name, out / name)
     shutil.copy(ROOT / "highnative" / "editor" / "helper.js", out / "helper.js")
+    shutil.copy(ROOT / "assets" / "icons" / "leaf_background.png", out / "leaf.png")
+    shutil.copy(ROOT / "assets" / "icons" / "mark.png", out / "mark.png")
     sys.path.insert(0, str(ROOT))
     from highnative import helper
     (out / "words.json").write_text(json.dumps(helper.words()), encoding="utf-8")
