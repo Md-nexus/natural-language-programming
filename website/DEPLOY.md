@@ -12,7 +12,7 @@ One Pages project serves both the website and the playground (at `/playground/`)
 | Build output directory | `website/dist` |
 | Environment variable `HN_SITE_ADDRESS` | the site's full address, such as `https://<project>.pages.dev` |
 
-The installers download from `HN_SITE_ADDRESS`. When you move to `https://highnative.is-a.dev`, add it under the project's custom domains, change the variable and deploy again.
+The installers download from `HN_SITE_ADDRESS`.
 
 ## Or from your computer
 

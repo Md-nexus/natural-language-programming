@@ -33,9 +33,18 @@ class Website(unittest.TestCase):
             if page.parent.name == "playground":
                 continue
             for link in re.findall(r'(?:href|src)="([^"#]+)', page.read_text(encoding="utf-8")):
-                if not link.startswith(("https://", "http://")) and not (page.parent / unquote(link)).is_file():
+                if link.startswith(("https://", "http://", "data:")):
+                    continue
+                target = self.out / unquote(link[1:]) if link.startswith("/") else page.parent / unquote(link)
+                if not (target / "index.html" if link.startswith("/") and target.is_dir() else target).is_file():
                     broken.append(f"{page.name}: {link}")
         self.assertEqual(broken, [])
+
+    def test_the_pages_are_made_from_high_native(self):
+        home = (self.out / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<nav class="top_menu">', home)
+        self.assertIn("This website is written in High Native.", home)
+        self.assertIn("page home", (self.out / "site.hn").read_text(encoding="utf-8"))
 
     def test_cloudflare_headers_are_at_the_top(self):
         text = (self.out / "_headers").read_text(encoding="utf-8")
