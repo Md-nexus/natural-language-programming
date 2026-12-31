@@ -63,6 +63,8 @@ Sales, receipts, stock warnings, a bulk discount, records kept between runs and 
 
 ## Try it
 
+**[Try it in your browser](https://highnative.pages.dev/playground/)**, with nothing to install. Or [download it](https://highnative.pages.dev/download.html).
+
 High Native runs on Linux, Windows and macOS. You need Python 3. On Windows, type `python` for `python3`, and `hn` for `./hn`.
 
 To run programs by double-clicking them, do this once:
@@ -89,7 +91,7 @@ Both colour the code. Tab finishes a word, and a word such as `if` shows its who
 
 ### Installing it
 
-The website has one-line installers that add an `hn` command. It is not online yet. To build and read it on your computer (needs `pip install markdown`):
+The [website](https://highnative.pages.dev) has one-line installers that add an `hn` command. To build and read it on your computer (needs `pip install markdown`):
 
 ```sh
 python3 website/make_site.py
@@ -108,7 +110,7 @@ While that runs, `curl -fsSL http://127.0.0.1:8766/install.sh | sh` installs fro
 
 ### In a browser
 
-The playground runs High Native inside the page. It is not online yet; to try it on your computer:
+The [playground](https://highnative.pages.dev/playground/) runs High Native inside the page. To run it on your computer:
 
 ```sh
 python3 playground/serve.py
