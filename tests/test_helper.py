@@ -85,6 +85,15 @@ class Shapes(unittest.TestCase):
         self.assertEqual(json.loads(done.stdout), ["page  {\n    \n}", "total", None, None, None, "padding: ", None])
 
 
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_ask_after_equals_and_own_name_inside_show(self):
+        script = ("const HN=require(process.argv[1]),w=JSON.parse(process.argv[2]);"
+                  "console.log(JSON.stringify(['set name = as|;','set name = ask(\"Name?\");\\nshow(n|);']"
+                  ".map(t=>HN.complete(t.replace('|',''),t.indexOf('|'),w).items[0].label)))")
+        done = subprocess.run(["node", "-e", script, str(ROOT / "highnative" / "editor" / "helper.js"),
+                               json.dumps(helper.words())], capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(done.stdout), ["ask", "name"])
+
 class Shell(unittest.TestCase):
     def shell(self, typed):
         with tempfile.TemporaryDirectory() as folder:

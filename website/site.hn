@@ -120,6 +120,8 @@ page download {
         small_heading("Windows (PowerShell)");
         code_block("irm __ADDRESS__/install.ps1 | iex");
         sentence { show("Then check it with "); keyboard_text("hn --version"); show(". The installer also makes double-clicking a .hn file run it.");  }
+        small_heading("With pipx");
+        code_block("pipx install highnative");
         subheading("By hand");
         use_file("linux.html");
         show("For any system with Python:");
