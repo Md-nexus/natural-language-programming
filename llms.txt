@@ -2,7 +2,7 @@
 
 > A small programming language for command-line programs and websites, translated to Python. Files end in .hn.
 
-Read docs/AI.md before writing any High Native code. It is complete and self-contained.
+Read docs/AI.md before writing any High Native code. It is complete and self-contained. The website's llms-full.txt is the same guide with complete example programs after it.
 
 - [Guide for AI models](docs/AI.md)
 - [Guide for people](docs/LEARN.md)

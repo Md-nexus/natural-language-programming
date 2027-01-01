@@ -317,6 +317,10 @@ Anyone can type any address, so check a value before trusting it.
 - [Build your own car website](BUILD_A_CAR_SITE.md)
 - [Build a shop till](BUILD_A_MARKET.md)
 
+## Where next
+
+[Building real things](ADVANCED.md) explains how bigger programs and websites behave.
+
 ## What it can't do yet
 
 Putting a website online (`--publish`) and taking payments through a plug-in are described in

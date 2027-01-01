@@ -1,6 +1,6 @@
 # High Native: complete guide for AI models
 
-You are reading everything needed to write High Native (`.hn`) programs. High Native is a small language that is translated to Python. It is new: do not guess syntax from other languages. If something is not in this file, it does not exist.
+You are reading everything needed to write High Native (`.hn`) programs. High Native is a small language that is translated to Python. It is new: do not guess syntax from other languages. If something is not in this file, it does not exist. The full file, with complete example programs, is https://highnative.pages.dev/llms-full.txt.
 
 ## Workflow
 
@@ -88,7 +88,7 @@ define counting { set i = 1; repeat { give: i; add(1, to: i); } }
 for_each i in counting() { if (i is_more_than 3) { stop; } show(i); }
 ```
 
-A one-line action holds one expression and can read outside names. `define` may also go inside an action or page: it reads the names around it, is called with inputs in order, and cannot replace them. An action using `give:` cannot use `answer:`.
+A one-line action (`using (v): expression`) holds one expression and can read outside names. It is a value only: `define name using (v): expression;` is a mistake, so a named action always has `{ }`. A name set inside an action cannot reuse an outside name. `define` may also go inside an action or page: it reads the names around it, is called with inputs in order, and cannot replace them. An action using `give:` cannot use `answer:`.
 
 ### Your own kinds of thing
 
@@ -297,7 +297,7 @@ page home {
 
 `icon:` on a link is "home", "car", "palette", "pin" or "arrow"; `as_button: yes` makes it look like a button. `top_menu` is a bar, and a `strong_text` first inside it sits at the left as the site name.
 
-**3D:** `box_shape(x, y: 0, z: 0, width: 2, height: 1, depth: 1, colour: "red")` and `wheel_shape(x, y: 0, z: 0, radius: 1, width: 0.5)` make shapes (y is up). `show_3d(shapes, description: "A car", on_scroll: yes)` draws them: drag or arrow keys spin, and `on_scroll` assembles them in list order as the page scrolls. Put it in the first of two `columns` to keep it on the left. See examples/car.hn.
+**3D:** `box_shape(x, y: 0, z: 0, width: 2, height: 1, depth: 1, colour: "red")` and `wheel_shape(x, y: 0, z: 0, radius: 1, width: 0.5)` make shapes (y is up). All six numbers of a box and all five of a wheel are required. `show_3d(shapes, description: "A car", on_scroll: yes)` draws them: drag or arrow keys spin, and `on_scroll` assembles them in list order as the page scrolls. Put it in the first of two `columns` to keep it on the left. See examples/car.hn.
 
 `colour_grid({"Red": "#c00"}, chosen: "Red")` shows colour squares and gives the name just clicked, or `nothing`. `curve_shape([[x, bottom, top, half_width], ...], colour: "red")` makes a smooth body. `box_shape` takes `glows: yes`; `wheel_shape` takes `spokes: 5`.
 

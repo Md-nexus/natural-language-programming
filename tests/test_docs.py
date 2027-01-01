@@ -25,7 +25,7 @@ class Guides(unittest.TestCase):
         self.assertEqual(set(KEYWORDS) - set(listed), set())
 
     def test_every_example_has_no_mistakes(self):
-        for guide in ("AI.md", "LEARN.md", "BUILD_A_CAR_SITE.md", "BUILD_A_MARKET.md"):
+        for guide in ("AI.md", "LEARN.md", "ADVANCED.md", "COOKBOOK.md", "BUILD_A_CAR_SITE.md", "BUILD_A_MARKET.md"):
             blocks = re.findall(r"^```hn\n(.*?)^```", (DOCS / guide).read_text(encoding="utf-8"), re.M | re.S)
             self.assertTrue(blocks)
             for number, block in enumerate(blocks, 1):

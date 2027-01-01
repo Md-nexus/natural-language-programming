@@ -49,6 +49,7 @@ define top_of_page {
         top_menu {
             link("Home", to: home);
             link("Docs", to: docs);
+            link("Snippets", to: snippets);
             link("Download", to: download);
             link("Versions", to: versions);
             link("Playground", to: "__ADDRESS__/playground/index.html");
@@ -130,6 +131,18 @@ page download {
         code_block("__SHA256__");
         subheading("Remove it");
         sentence { show("Run "); keyboard_text("hn --remove-setup"); show(". Then delete the folder "); keyboard_text("~/.local/lib/high-native"); show(" and the file "); keyboard_text("~/.local/bin/hn"); show(" (on Windows, delete "); keyboard_text("%LOCALAPPDATA%\\HighNative"); show(")."); }
+    }
+    bottom_of_page();
+}
+
+page snippets {
+    page_title("Snippets | High Native");
+    page_icon("mark.png");
+    top_of_page();
+    main_area {
+        heading("How do I…?");
+        show("Complete High Native programs you can copy, run and change.");
+        use_file("snippets.html");
     }
     bottom_of_page();
 }

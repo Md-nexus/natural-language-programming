@@ -61,6 +61,8 @@ hn examples/market.hn
 
 - [Learn High Native](docs/LEARN.md): from nothing to your own programs and websites
 - [Action reference](docs/REFERENCE.md)
+- [Building real things](docs/ADVANCED.md): how bigger programs and websites behave
+- [Cookbook](docs/COOKBOOK.md): complete programs to copy
 - [Guide for AI models](docs/AI.md): give this one file to any AI and ask it to build something
 
 ## Try it
