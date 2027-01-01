@@ -84,6 +84,7 @@
     };
     for (const m of code.matchAll(/\b(set|keep|keep_for_visitor|define|thing|for_each|page|section)\s+(?:outside\s+)?([A-Za-z_]\w*)/g)) {
       const [all, how, name] = m, where = m.index + all.length - name.length;
+      if (/^(set|keep)/.test(how) && where < at && /^\w+\s*=[^;{}\n]*$/.test(code.slice(where, at))) continue;
       if (how === "for_each") { if (inside(where)) add(name, "variable", "item of this loop", where); }
       else add(name, how === "define" ? "action" : "variable",
         how === "define" ? "your action" : how === "set" || how.startsWith("keep") ? "your variable" : "your " + how, where);
@@ -296,7 +297,7 @@
       if (!document.execCommand("insertText", false, insert)) box.setRangeText(insert, from, to, "end");
       draw();
     };
-    let opened = -1;                                             // just after a shape's own "("
+    let opened = -1, stepped = -1;                               // just after a shape's own "(" or "="
     const place = (cursor) => {                                  // put the caret, and offer inputs after a "("
       box.setSelectionRange(cursor, cursor);
       opened = box.value[cursor - 1] === "(" ? cursor : -1;
@@ -307,6 +308,10 @@
       put(from, at, item.insert);
       place(from + item.cursor);
     }
+    const gap = () => {                                          // just after a "=" or "," of the program
+      const before = box.value.slice(0, box.selectionStart).trimEnd();
+      return /[=,]$/.test(before) && blank(box.value).slice(0, before.length).endsWith(before.slice(-1));
+    };
     const remind = () => {                                       // what the action around the caret takes
       const name = call(blank(box.value.slice(0, box.selectionStart)));
       if (name && words.inputs[name]) hint.textContent = name + "(" + words.inputs[name].join(", ") + ")";
@@ -317,6 +322,7 @@
       const typed = event.inputType === "insertText" && event.data?.length === 1;
       if (typed && /[\w({]/.test(event.data)) offer(/[({]/.test(event.data));
       else if (event.inputType === "deleteContentBackward" && open) offer(false);
+      else if (typed && event.data === " " && gap()) offer(true);
       else draw();
       remind();
       const mixed = groups(box.value, box.selectionStart);
@@ -354,6 +360,20 @@
         const item = open.items[chosen];
         const finished = item.insert === open.word;              // already written: Enter starts a new line
         if (key === "Tab" || (key === "Enter" && open.word !== "" && !finished)) { event.preventDefault(); accept(); return; }
+      }
+      if (key === " " && at === stepped) { event.preventDefault(); stepped = -1; offer(true); return; }   // already there
+      const named = (key === "Tab" || key === "=") && /(^|[{};\n])\s*(?:set|keep|keep_for_visitor)\s+[A-Za-z_]\w* *$/.test(blank(text).slice(0, at))
+        && /^ *= *(?=;)/.exec(text.slice(at));
+      if (named) {                                               // Tab or "=" goes on from the name to its value
+        event.preventDefault();
+        const value = at + named[0].length;
+        box.setSelectionRange(value, value);
+        stepped = key === "=" ? value : -1;
+        offer(true);
+        return;
+      }
+      if (key === " " && /^ =/.test(text.slice(at)) && /(^|[{};\n])\s*(?:set|keep|keep_for_visitor)\s+[A-Za-z_]\w*$/.test(blank(text).slice(0, at))) {
+        event.preventDefault(); draw(); box.setSelectionRange(at + 1, at + 1); return;             // that space is there
       }
       if (key === "(" && at === opened) { event.preventDefault(); opened = -1; return; }   // typed out of habit
       if (key === ")" && text[at] === ")") {                     // step over a ")" that is already there
