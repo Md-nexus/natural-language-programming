@@ -4,8 +4,9 @@ It never guesses punctuation. Each word that has a shape gets that one fixed sha
 
 import re
 
-from .compiler import BUILT_INS
+from .compiler import BUILT_INS, NO_ANSWER
 from .parser import KEYWORDS
+from .style import CSS, EVERYDAY
 
 # "|" is where writing goes on.
 SHAPES = {
@@ -50,6 +51,10 @@ _TEXT_FIRST = {"ask", "ask_secret", "ask_number", "ask_whole_number", "ask_choic
 # Rulebook: inside for_each, "show" also fills in the numbered line and explains it.
 NUMBERED = 'show("{position}. {ITEM}");    // position is the item\'s number. For no number, write show(ITEM);|'
 
+# High Native's own style settings, beside the everyday words and the CSS names.
+STYLE_WORDS = ("size", "place", "gradient", "shadow", "shape", "frosted", "smooth", "appear", "move", "lasting",
+               "repeating", "bold", "rounded", "font", "font_file", "most_lines", "content")
+
 # [kind, pattern]; the first that matches wins. Written so Python and JavaScript both read them.
 COLOURS = [
     ["comment", r"//[^\n]*"],
@@ -68,7 +73,9 @@ def actions():
 def words():
     """What the editor needs, as plain data."""
     return {"keywords": sorted(set(KEYWORDS)), "actions": actions(), "shapes": SHAPES,
-            "numbered": NUMBERED, "colours": COLOURS}
+            "numbered": NUMBERED, "colours": COLOURS,
+            "inputs": {name: list(inputs) for name, (inputs, _) in BUILT_INS.items()}, "silent": sorted(NO_ANSWER),
+            "styles": sorted({*EVERYDAY, *EVERYDAY.values(), *STYLE_WORDS, *(name.replace("-", "_") for name in CSS)} - {"background_color", "color"})}
 
 
 def kind_of(word):

@@ -93,7 +93,7 @@ There is nothing to install first. Open a new terminal and `hn` is ready, and do
 | `hn program.hn --check` | Looks for mistakes without running |
 | `hn program.hn --test` | Runs the program's tests |
 
-The shell and the editor colour the code. Tab finishes a word, and a word such as `if` shows its whole shape. The browser editor and playground also offer grey text as you type: Tab takes it, Esc hides it. In the editor, mixing `and` with `or` in a condition asks which you mean.
+The shell and the editor colour the code. Tab finishes a word, and a word such as `if` shows its whole shape. The browser editor and playground also suggest as you type, in a list with grey text: arrows choose, Tab or Enter takes, Esc hides, Ctrl+Space asks. In the editor, mixing `and` with `or` in a condition asks which you mean.
 
 ### In a browser
 

@@ -60,6 +60,20 @@ class Shapes(unittest.TestCase):
 
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_suggestion_list(self):
+        script = """const hn = require(process.argv[1]); const words = JSON.parse(require("fs").readFileSync(0));
+        const first = (text, asked) => { const at = text.indexOf("^");
+          return hn.complete(text.slice(0, at) + text.slice(at + 1), at, words, asked)?.items[0].insert ?? null; };
+        console.log(JSON.stringify([first("set name = as^;"), first("set name = 1;\\nshow(na^);"), first("set name = 1;\\nshow(^);", true),
+          first('set name = 1;\\nshow("Hi {na^}");'), first("define greet using (person) {\\n    show(per^);\\n}"),
+          first("define greet using (person) { }\\nshow(per^);"), first('ask("Age?", at_l^);'), first("if (x i^)")]));"""
+        done = subprocess.run(["node", "-e", script, str(ROOT / "highnative" / "editor" / "helper.js")],
+                              input=json.dumps(helper.words()), capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(json.loads(done.stdout),
+                         ['ask("")', "name", "name", "name", "person", None, "at_least: ", "is"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_grey_text(self):
         script = """const hn = require(process.argv[1]); const words = JSON.parse(require("fs").readFileSync(0));
         const offer = (text) => hn.suggest(text, text.length, words)?.insert ?? null;
@@ -68,7 +82,7 @@ class Shapes(unittest.TestCase):
         done = subprocess.run(["node", "-e", script, str(ROOT / "highnative" / "editor" / "helper.js")],
                               input=json.dumps(helper.words()), capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(json.loads(done.stdout), ["page  {\n    \n}", "total", None, None, None, None, None])
+        self.assertEqual(json.loads(done.stdout), ["page  {\n    \n}", "total", None, None, None, "padding: ", None])
 
 
 class Shell(unittest.TestCase):

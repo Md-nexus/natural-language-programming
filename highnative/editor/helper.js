@@ -57,33 +57,143 @@
     return { start, found: all.filter((w) => w.startsWith(start) && w !== start) };
   }
 
-  /* Grey text offered after the word being typed, or null. Tab takes it. */
-  function suggest(text, at, words) {
-    const word = /[A-Za-z_]\w*$/.exec(text.slice(0, at))?.[0];
-    if (!word || !/^[ \t\r]*(\n|$)/.test(text.slice(at))) return null;   // only at the end of a line
-    const lead = text.slice(0, at - word.length), code = blank(text.slice(0, at));
-    if (!code.endsWith(word) || lead.endsWith(".")) return null;        // text, comment or a field
-    if (/\b(set|keep|keep_for_visitor|define|thing|for_each|page|section|style|movement)\s+(outside\s+)?$/.test(lead)) return null;  // a new name
+  const VALUES = ["yes", "no", "nothing", "not", "today", "tomorrow", "yesterday", "now"];
+  const BETWEEN = ["and", "or", "is", "is_not", "is_more_than", "is_less_than", "is_at_least", "is_at_most", "contains", "in", "times", "was"];
+  const NEW_NAME = /\b(set|keep|keep_for_visitor|define|thing|for_each|page|section|style|movement)\s+(outside\s+)?$/;
+
+  /* The blocks still open at the end of this code: what opened each, and where. */
+  function blocks(code) {
     const open = [];
-    for (const found of blank(lead).matchAll(/[{}]/g)) {
-      if (found[0] === "}") open.pop();
-      else open.push(/(^|[{};\n])\s*(style|movement)\b[^{};\n]*$/.test(blank(lead).slice(0, found.index)));
+    for (let i = 0, last = 0; i < code.length; i++) {
+      if (code[i] === "{") open.push({ at: i, head: code.slice(last, i).trim() });
+      if (code[i] === "}") open.pop();
+      if ("{};".includes(code[i])) last = i + 1;
     }
-    if (open.includes(true)) return null;                               // style settings are not actions
-    const starts = /(^|[{};])\s*$/.test(blank(lead.slice(lead.lastIndexOf("\n") + 1)));
-    const rest = lead + text.slice(at);
-    const own = [...blank(rest).matchAll(/\b(?:set|keep|define|thing|for_each|page|section)\s+(?:outside\s+)?([A-Za-z_]\w*)/g)].map((m) => m[1]);
-    const shaped = starts ? Object.keys(words.shapes) : [];
-    const known = [...own, ...shaped, ...words.keywords, ...Object.keys(words.actions)];
-    const has = shaped.includes(word) || Object.hasOwn(words.actions, word);
-    const name = has ? word : own.includes(word) || words.keywords.includes(word) ? null : known.find((w) => w.startsWith(word));
-    if (!name) return null;
-    const typed = lead + name;
-    const made = !own.includes(name) && expand(typed, typed.length, "Tab", words);
-    const insert = made ? made.insert : name;
-    const cursor = made ? made.cursor - made.from : insert.length;
-    if (!insert.startsWith(word) || insert === word) return null;
-    return { at, from: at - word.length, insert, cursor: at - word.length + cursor, rest: insert.slice(word.length) };
+    return open;
+  }
+
+  /* The names the program has made that can be used here, nearest first. */
+  function names(text, at) {
+    const code = blank(text), found = new Map(), open = blocks(code.slice(0, at)).map((b) => b.at);
+    const inside = (from) => { const brace = code.indexOf("{", from); return brace < 0 || open.includes(brace); };
+    const add = (name, kind, detail, where) => {
+      if (where <= at && where + name.length >= at) return;       // the one being typed
+      const before = where < at;
+      const near = before ? at - where : code.length + where;
+      if (!found.has(name) || near < found.get(name).near) found.set(name, { name, kind, detail, near });
+    };
+    for (const m of code.matchAll(/\b(set|keep|keep_for_visitor|define|thing|for_each|page|section)\s+(?:outside\s+)?([A-Za-z_]\w*)/g)) {
+      const [all, how, name] = m, where = m.index + all.length - name.length;
+      if (how === "for_each") { if (inside(where)) add(name, "variable", "item of this loop", where); }
+      else add(name, how === "define" ? "action" : "variable",
+        how === "define" ? "your action" : how === "set" || how.startsWith("keep") ? "your variable" : "your " + how, where);
+    }
+    for (const m of code.matchAll(/\busing\s*\(([^)]*)\)/g))
+      if (inside(m.index))
+        for (const p of m[1].matchAll(/(?:^|,)\s*([A-Za-z_]\w*)/g)) add(p[1], "variable", "input", m.index + m[0].indexOf(p[1]));
+    return [...found.values()].sort((a, b) => a.near - b.near);
+  }
+
+  /* The action whose "(" is still open just before here. */
+  function call(code) {
+    let depth = 0;
+    for (let i = code.length - 1; i >= 0 && !";{}".includes(code[i]); i--) {
+      if (code[i] === ")") depth++;
+      if (code[i] === "(") {
+        if (depth) depth--;
+        else return /([A-Za-z_]\w*)\s*$/.exec(code.slice(0, i))?.[1] ?? null;
+      }
+    }
+    return null;
+  }
+
+  /* Starting letters first, then shortened words, as "asn" for ask_number: a skip may only land after "_". */
+  function rank(list, typed) {
+    const low = typed.toLowerCase();
+    const score = ({ label }) => {
+      const name = label.toLowerCase();
+      if (name.startsWith(low)) return 0;
+      if (low.length < 2 || name[0] !== low[0]) return null;
+      let last = 0;
+      for (const c of low.slice(1)) {
+        if (name[last + 1] === c) { last++; continue; }
+        const part = name.indexOf("_" + c, last + 1);
+        if (part < 0) return null;
+        last = part + 1;
+      }
+      return 1;
+    };
+    return list.map((item) => [score(item), item]).filter(([s]) => s !== null).sort((a, b) => a[0] - b[0]).map(([, item]) => item);
+  }
+
+  /* Everything that could be written here. asked is true for Ctrl+Space, or just after a "(". */
+  function complete(text, at, words, asked) {
+    const word = /[A-Za-z_]\w*$/.exec(text.slice(0, at))?.[0] ?? "";
+    if ((!word && !asked) || /^\w/.test(text.slice(at))) return null;
+    const lead = text.slice(0, at - word.length);
+    if (/[\w.]$/.test(lead)) return null;                               // a number or a field
+    let code = blank(lead), inText = false;
+    if (!blank(text.slice(0, at)).endsWith(word) || (!word && /"[^"\n]*$/.test(lead) && !code.endsWith(lead.slice(-1)))) {
+      if (!/"[^"\n]*\{[^{}"\n]*$/.test(lead)) return null;             // plain text or a comment
+      inText = true;
+    }
+    if (NEW_NAME.test(code)) return null;                               // a new name is the writer's own
+    const line = text.slice(at).split("\n")[0];
+    const starts = !inText && /(^|[{};])\s*$/.test(code.slice(code.lastIndexOf("\n") + 1));
+    const own = names(text, at);
+    const plain = (label, kind, detail = kind) => ({ label, kind, detail, insert: label, cursor: label.length });
+    const signature = (name) => name + "(" + (words.inputs[name] || []).join(", ") + ")";
+    const shape = (name, from, kind, detail) => {
+      const typed = lead + name, made = /^\s*$/.test(line) || /^[;)\]}\s]*$/.test(line) ? expand(typed, typed.length, "Tab", words) : null;
+      if (!made) return plain(name, kind, detail);
+      let insert = made.insert, cursor = made.cursor - made.from;
+      if (line.startsWith("(")) return plain(name, kind, detail);
+      if (insert.endsWith(";") && /^\s*;/.test(line)) insert = insert.slice(0, -1);
+      return { label: from, kind, detail, insert, cursor: Math.min(cursor, insert.length) };
+    };
+    const mine = own.map((n) => n.kind === "action"
+      ? { ...plain(n.name, "action", n.detail), insert: n.name + "()", cursor: n.name.length + 1 }
+      : plain(n.name, "variable", n.detail));
+    const keyword = (k) => plain(k, "keyword");
+    const action = (name) => shape(name, name, "action", signature(name));
+
+    const open = blocks(code);
+    let list;
+    if (!inText && open.some((b) => /^(style|movement)\b/.test(b.head))) {
+      if (/:[^;{}]*$/.test(code)) return null;
+      list = words.styles.map((s) => ({ ...plain(s, "setting"), insert: s + ": ", cursor: s.length + 2 }));
+    } else if (inText) {
+      list = mine.filter((m) => m.kind === "variable");
+    } else if (starts) {
+      list = [...mine, ...Object.keys(words.shapes).map((n) => shape(n, n, "shape", "keyword")),
+        ...Object.keys(words.actions).map(action)];
+    } else if (/([=(,\[+\-*\/<>:]|\b(and|or|not|in|is|is_not|is_more_than|is_less_than|is_at_least|is_at_most|contains|from|to|was|repeat)\b)\s*$/.test(code)) {
+      const inside = /[(,]\s*$/.test(code) && call(code);
+      const named = inside && /,\s*$/.test(code) ? (words.inputs[inside] || []).slice(1)
+        .map((n) => ({ ...plain(n, "input", "input of " + inside), insert: n + ": ", cursor: n.length + 2 })) : [];
+      list = [...mine, ...named,
+        ...Object.keys(words.actions).filter((n) => !words.silent.includes(n)).map(action), ...VALUES.map(keyword)];
+    } else {
+      list = BETWEEN.map(keyword);                                      // after a value
+    }
+    const seen = new Set();
+    const items = rank(list, word).filter((i) => !seen.has(i.label) && seen.add(i.label));
+    return items.length ? { from: at - word.length, word, items } : null;
+  }
+
+  /* Grey text: how the chosen item would finish the line. Null where it would not fit. */
+  function preview(text, at, made, item) {
+    const line = text.slice(at).split("\n")[0];
+    if (!/^[\s)\]};,]*$/.test(line) || !item.insert.startsWith(made.word) || item.insert === made.word) return null;
+    if (line.trim() && item.insert.includes("\n")) return null;
+    return { at, rest: item.insert.slice(made.word.length) };
+  }
+
+  function suggest(text, at, words) {
+    const made = complete(text, at, words);
+    if (!made || !preview(text, at, made, made.items[0])) return null;
+    const item = made.items[0];
+    return { at, from: made.from, insert: item.insert, cursor: made.from + item.cursor, rest: item.insert.slice(made.word.length) };
   }
 
   /* A condition that mixes "and" with "or": both readings, for the writer to pick. */
@@ -127,39 +237,91 @@
 
   /* Puts all of it on a textarea that lies over a <pre>. hint shows the choices. */
   function attach(box, paint, hint, words) {
-    let ghost = null;
-    const show = () => {                                         // the program, with any grey text in it
+    const menu = document.createElement("div");
+    menu.className = "hn-menu";
+    menu.setAttribute("role", "listbox");
+    menu.style.cssText = "position:absolute;z-index:5;display:none;max-height:13.5em;overflow:auto;min-width:16em;max-width:90%;" +
+      "background:Canvas;color:CanvasText;border:1px solid GrayText;border-radius:6px;box-shadow:0 6px 20px #0004;font:13px/1.5 ui-monospace,monospace";
+    box.parentNode.append(menu);
+    let open = null, chosen = 0;                                 // what complete() found, and the marked row
+
+    const show = () => {                                         // the program, grey text and the list
       paint.innerHTML = colour(box.value, words);
-      if (ghost) {
-        const walk = document.createTreeWalker(paint, NodeFilter.SHOW_TEXT);
-        let left = ghost.at, node = walk.nextNode();
-        while (left > node.length) { left -= node.length; node = walk.nextNode(); }
-        const grey = document.createElement("span");
-        grey.className = "hn-ghost";
-        grey.style.cssText = "color: inherit; opacity: .45";
-        // Lines added in the middle of a program would move what is under the pointer, so keep to one.
-        grey.textContent = box.value.slice(ghost.at).trim() ? ghost.rest.replace(/\n\s*/g, " ") : ghost.rest;
-        node.parentNode.insertBefore(grey, node.splitText(left));
-      }
       paint.scrollTop = box.scrollTop; paint.scrollLeft = box.scrollLeft;
+      menu.style.display = "none";
+      if (!open) return;
+      const walk = document.createTreeWalker(paint, NodeFilter.SHOW_TEXT);
+      let left = open.at, node = walk.nextNode();
+      while (left > node.length) { left -= node.length; node = walk.nextNode(); }
+      const grey = document.createElement("span");
+      grey.className = "hn-ghost";
+      grey.style.cssText = "color: inherit; opacity: .45";
+      const ghost = preview(box.value, open.at, open, open.items[chosen]);
+      // Lines added in the middle of a program would move what is under the pointer, so keep to one.
+      if (ghost) grey.textContent = box.value.slice(open.at).trim() ? ghost.rest.replace(/\n\s*/g, " ") : ghost.rest;
+      node.parentNode.insertBefore(grey, node.splitText(left));
+
+      menu.replaceChildren(...open.items.slice(0, 50).map((item, i) => {
+        const row = document.createElement("div"), name = document.createElement("span"), detail = document.createElement("span");
+        row.setAttribute("role", "option");
+        row.setAttribute("aria-selected", i === chosen);
+        row.style.cssText = "display:flex;justify-content:space-between;gap:2em;padding:0 8px;cursor:pointer;white-space:nowrap" +
+          (i === chosen ? ";background:Highlight;color:HighlightText" : "");
+        name.textContent = item.label;
+        detail.textContent = item.detail;
+        detail.style.cssText = "opacity:.65;overflow:hidden;text-overflow:ellipsis";
+        row.append(name, detail);
+        row.onmousedown = (event) => { event.preventDefault(); chosen = i; accept(); };
+        return row;
+      }));
+      menu.style.display = "block";
+      const here = grey.getBoundingClientRect(), frame = box.parentNode.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(box).lineHeight) || 21;
+      const top = (here.height ? here.top : here.bottom) - frame.top;
+      const below = top + line;
+      menu.style.top = (below + menu.offsetHeight > box.parentNode.clientHeight && top > menu.offsetHeight ? top - menu.offsetHeight : below) + "px";
+      menu.style.left = Math.max(0, Math.min(here.left - frame.left, box.parentNode.clientWidth - menu.offsetWidth)) + "px";
+      menu.children[chosen].scrollIntoView({ block: "nearest" });
     };
-    const draw = () => { ghost = null; show(); };
-    const offer = () => { ghost = box.selectionStart === box.selectionEnd ? suggest(box.value, box.selectionStart, words) : null; show(); };
-    document.addEventListener("selectionchange", () => {         // the caret moved away
-      if (ghost && (box.selectionStart !== ghost.at || box.selectionEnd !== ghost.at)) draw();
-    });
-    box.addEventListener("blur", draw);
+    const draw = () => { open = null; show(); };
+    const offer = (asked) => {
+      const at = box.selectionStart;
+      const made = at === box.selectionEnd ? complete(box.value, at, words, asked) : null;
+      open = made && { ...made, at };
+      chosen = 0;
+      show();
+    };
     const put = (from, to, insert) => {                          // execCommand keeps Ctrl+Z working
       box.setSelectionRange(from, to);
       if (!document.execCommand("insertText", false, insert)) box.setRangeText(insert, from, to, "end");
       draw();
     };
-    box.addEventListener("input", () => {
+    let opened = -1;                                             // just after a shape's own "("
+    const place = (cursor) => {                                  // put the caret, and offer inputs after a "("
+      box.setSelectionRange(cursor, cursor);
+      opened = box.value[cursor - 1] === "(" ? cursor : -1;
+      if (box.value[cursor - 1] === "(") offer(true); else draw();
+    };
+    function accept() {
+      const item = open.items[chosen], { from, at } = open;
+      put(from, at, item.insert);
+      place(from + item.cursor);
+    }
+    const remind = () => {                                       // what the action around the caret takes
+      const name = call(blank(box.value.slice(0, box.selectionStart)));
+      if (name && words.inputs[name]) hint.textContent = name + "(" + words.inputs[name].join(", ") + ")";
+    };
+
+    box.addEventListener("input", (event) => {
       hint.textContent = "";
-      offer();
+      const typed = event.inputType === "insertText" && event.data?.length === 1;
+      if (typed && /[\w({]/.test(event.data)) offer(/[({]/.test(event.data));
+      else if (event.inputType === "deleteContentBackward" && open) offer(false);
+      else draw();
+      remind();
       const mixed = groups(box.value, box.selectionStart);
       if (!mixed) return;
-      hint.append('"and" is mixed with "or". Which do you mean? ');
+      hint.textContent = '"and" is mixed with "or". Which do you mean? ';
       for (const choice of mixed.choices) {
         const button = document.createElement("button");
         button.type = "button";
@@ -169,34 +331,41 @@
         hint.append(button, " ");
       }
     });
+    document.addEventListener("selectionchange", () => {         // the caret moved away
+      if (open && (box.selectionStart !== open.at || box.selectionEnd !== open.at)) draw();
+    });
+    box.addEventListener("blur", draw);
     box.addEventListener("scroll", show);
-    let opened = -1;                                             // just after a shape's own "("
     box.addEventListener("keydown", (event) => {
-      if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || box.selectionStart !== box.selectionEnd) return;
+      if (event.isComposing) return;
+      if (event.ctrlKey && event.code === "Space") { event.preventDefault(); offer(true); return; }
+      if (event.ctrlKey || event.metaKey || event.altKey || box.selectionStart !== box.selectionEnd) return;
       const at = box.selectionStart, text = box.value, key = event.key;
       if (key === "Tab" && event.shiftKey) return;               // leaves the box, for keyboard users
-      if (key === "Escape" && ghost) { event.preventDefault(); draw(); return; }
-      if (key === "Tab" && ghost && ghost.at === at) {
-        event.preventDefault();
-        const taken = ghost;
-        put(taken.from, at, taken.insert);
-        box.setSelectionRange(taken.cursor, taken.cursor);
-        opened = box.value[taken.cursor - 1] === "(" ? taken.cursor : -1;
-        draw();
-        return;
+      if (open && open.at === at) {
+        const count = Math.min(open.items.length, 50);
+        if (key === "ArrowDown" || key === "ArrowUp") {
+          event.preventDefault();
+          chosen = (chosen + (key === "ArrowDown" ? 1 : count - 1)) % count;
+          show();
+          return;
+        }
+        if (key === "Escape") { event.preventDefault(); draw(); return; }
+        const item = open.items[chosen];
+        const finished = item.insert === open.word;              // already written: Enter starts a new line
+        if (key === "Tab" || (key === "Enter" && open.word !== "" && !finished)) { event.preventDefault(); accept(); return; }
       }
       if (key === "(" && at === opened) { event.preventDefault(); opened = -1; return; }   // typed out of habit
       if (key === ")" && text[at] === ")") {                     // step over a ")" that is already there
         const line = blank(text).split("\n")[text.slice(0, at).split("\n").length - 1];
-        if (line.split("(").length <= line.split(")").length) { event.preventDefault(); box.setSelectionRange(at + 1, at + 1); return; }
+        if (line.split("(").length <= line.split(")").length) { event.preventDefault(); draw(); box.setSelectionRange(at + 1, at + 1); return; }
       }
       if (key === "Tab" || key === " " || key === "(") {
-        let made = expand(text, at, key, words);
+        const made = expand(text, at, key, words);
         if (made) {
           event.preventDefault();
           put(made.from, made.to, made.insert);
-          box.setSelectionRange(made.cursor, made.cursor);
-          opened = box.value[made.cursor - 1] === "(" ? made.cursor : -1;
+          place(made.cursor);
           return;
         }
       }
@@ -204,12 +373,7 @@
         event.preventDefault();
         const { start, found } = finish(text, at, words);
         if (found.length === 1) put(at, at, found[0].slice(start.length));
-        else if (found.length) {
-          let shared = found[0];
-          for (const w of found) while (!w.startsWith(shared)) shared = shared.slice(0, -1);
-          if (shared.length > start.length) put(at, at, shared.slice(start.length));
-          hint.textContent = found.slice(0, 12).join("   ");
-        } else put(at, at, "    ");
+        else put(at, at, "    ");
       }
       if (key === "Enter") {
         const line = text.slice(text.lastIndexOf("\n", at - 1) + 1, at);
@@ -223,7 +387,7 @@
     return draw;
   }
 
-  const made = { colour, expand, finish, suggest, groups, attach };
+  const made = { colour, expand, finish, complete, suggest, groups, attach };
   if (typeof module !== "undefined") module.exports = made;
   else root.HN = made;
 })(this);
