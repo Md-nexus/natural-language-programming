@@ -2,19 +2,9 @@
 
 One Pages project serves both the website and the playground (at `/playground/`).
 
-## Settings (Cloudflare dashboard, connected to this repository)
+The live project is `highnative` (https://highnative.pages.dev). It is not connected to the repository, so a push does not update it: deploy from your computer.
 
-| Setting | Value |
-| --- | --- |
-| Production branch | `main` |
-| Framework preset | None |
-| Build command | `pip install -r requirements.txt markdown && python3 website/make_site.py` |
-| Build output directory | `website/dist` |
-| Environment variable `HN_SITE_ADDRESS` | the site's full address, such as `https://<project>.pages.dev` |
-
-The installers download from `HN_SITE_ADDRESS`.
-
-## Or from your computer
+## Deploy
 
 ```sh
 pip install -r requirements.txt markdown
@@ -26,4 +16,4 @@ npx wrangler pages deploy website/dist --project-name <project> --branch main
 
 ## Check it
 
-Open the home page, the download page and `/playground/`, then run a program in the playground. Add the "Try it" link to the README once that works.
+Open the home page, the download page and `/playground/`, then run a program in the playground. 

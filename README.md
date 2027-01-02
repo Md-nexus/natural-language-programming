@@ -7,7 +7,7 @@
 <p align="center"><a href="https://highnative.pages.dev"><b>Website</b></a> · <a href="https://highnative.pages.dev/playground/"><b>Try it in your browser</b></a> · <a href="https://highnative.pages.dev/download.html"><b>Download</b></a></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/stage-command--line%20MVP-009E73" alt="Stage: command-line MVP">
+  <img src="https://img.shields.io/badge/version-0.1.2%2C%20early-009E73" alt="Version 0.1.2, early">
   <img src="https://img.shields.io/badge/files-.hn-0072B2" alt="Files: .hn">
   <img src="https://img.shields.io/badge/built%20with-Python-D55E00" alt="Built with Python">
 </p>
